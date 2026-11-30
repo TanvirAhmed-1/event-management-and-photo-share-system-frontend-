@@ -3,7 +3,6 @@
 import HeroSection from "@/components/ui/home/HeroSection";
 import BrowseCategories from "@/components/ui/home/BrowseCategories";
 import PremiumServices from "@/components/ui/home/PremiumServices";
-import FeaturedPackages from "@/components/ui/home/FeaturedPackages";
 import CuratedPackages from "@/components/ui/home/CuratedPackages";
 import AiPhotoAndWorkflow from "@/components/ui/home/AiPhotoAndWorkflow";
 import SeoComparisonMatrix from "@/components/ui/home/SeoComparisonMatrix";
@@ -24,10 +23,7 @@ export default function Home() {
       {/* 3. Our Premium Services & Smart Event Planning with AI */}
       <PremiumServices />
 
-      {/* 4. Featured Event Packages & Delicious Food Catering */}
-      <FeaturedPackages />
-
-      {/* 5. Curated Celebration Packages (from /packages) */}
+      {/* 4. Curated Celebration Packages & Custom Builder */}
       <CuratedPackages />
 
       {/* 6. Find Your Photos with AI & How It Works */}

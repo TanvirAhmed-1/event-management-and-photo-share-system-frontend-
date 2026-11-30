@@ -34,7 +34,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-white border-t border-slate-200/80 pt-16 pb-10 overflow-hidden text-slate-600">
+    <footer className="relative bg-white border-t border-slate-200/80 pt-16 pb-24 lg:pb-10 overflow-hidden text-slate-600">
       <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#172554] via-[#7C3AED] to-[#F5B942] opacity-80" />
       <div className="mx-auto max-w-[1340px] px-4 sm:px-6 lg:px-8">
         {/* Main 5-Column Grid */}
@@ -207,7 +207,7 @@ export default function Footer() {
       {/* Floating Back to Top Button */}
       <button
         onClick={scrollToTop}
-        className="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white flex items-center justify-center shadow-lg shadow-[#7C3AED]/30 transition-all hover:scale-110 active:scale-95"
+        className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white flex items-center justify-center shadow-lg shadow-[#7C3AED]/30 transition-all hover:scale-110 active:scale-95"
         title="Back to top"
       >
         <ArrowUp className="w-5 h-5" />

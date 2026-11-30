@@ -7,10 +7,17 @@ import { logout } from "@/redux/features/auth/authSlice";
 import { useGetUserDashboardQuery } from "@/redux/features/user/userApi";
 import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
 import { useGetAllCategoriesQuery } from "@/redux/features/serviceCatalog/serviceCatalogApi";
-import { useGetAllPackagesQuery } from "@/redux/features/package/packageApi";
 import { removeTokenCookie } from "@/redux/server/storeCookies";
 import { getAvatarTheme } from "@/utils/avatarThemes";
 import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useState, useRef, useEffect, useMemo } from "react";
 import {
   Menu,
@@ -52,7 +59,6 @@ export default function Navbar() {
   });
   const { data: eventTypesRes } = useGetAllEventTypesQuery();
   const { data: serviceCategoriesRes } = useGetAllCategoriesQuery();
-  const { data: packagesRes } = useGetAllPackagesQuery(undefined);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -105,7 +111,6 @@ export default function Navbar() {
   const navDropdowns = useMemo(() => {
     const eventTypes = eventTypesRes?.data || [];
     const serviceCategories = serviceCategoriesRes?.data || [];
-    const packages = packagesRes?.data || [];
 
     const getEventIcon = (slug: string) => {
       const s = (slug || "").toLowerCase();
@@ -118,9 +123,11 @@ export default function Navbar() {
 
     const getServiceIcon = (slug: string) => {
       const s = (slug || "").toLowerCase();
+      if (s.includes("storage") || s.includes("cloud")) return HardDrive;
       if (s.includes("photo") || s.includes("video")) return Camera;
       if (s.includes("cater") || s.includes("food")) return UtensilsCrossed;
-      if (s.includes("sound") || s.includes("venue")) return Calendar;
+      if (s.includes("sound") || s.includes("light")) return Sparkles;
+      if (s.includes("venue")) return Calendar;
       return Sparkles;
     };
 
@@ -150,24 +157,8 @@ export default function Navbar() {
           icon: getServiceIcon(cat.slug),
         })),
       },
-      {
-        name: "Packages",
-        href: "/packages",
-        items: [
-          ...packages.map((pkg: any) => ({
-            label: pkg.name,
-            href: "/packages",
-            icon: HardDrive,
-          })),
-          {
-            label: "Food & Catering Menu",
-            href: "/food",
-            icon: UtensilsCrossed,
-          },
-        ],
-      },
     ];
-  }, [eventTypesRes, serviceCategoriesRes, packagesRes]);
+  }, [eventTypesRes, serviceCategoriesRes]);
 
   const avatarTheme = getAvatarTheme(user?.avatarColor);
   const storageUsedMB = Number(
@@ -255,6 +246,17 @@ export default function Navbar() {
                   </div>
                 );
               })}
+
+              <Link
+                href="/packages"
+                className={`px-2 py-1.5 rounded-lg transition-colors hover:text-[#7C3AED] ${
+                  pathname?.startsWith("/packages")
+                    ? "text-[#7C3AED] font-bold bg-purple-50/70"
+                    : ""
+                }`}
+              >
+                Packages
+              </Link>
 
               <Link
                 href="/about"
@@ -504,154 +506,195 @@ export default function Navbar() {
 
               {/* Mobile menu hamburger */}
               <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
                 className="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition"
-                aria-label="Toggle menu"
+                aria-label="Open menu"
               >
-                {mobileMenuOpen ? (
-                  <X className="w-6 h-6" />
-                ) : (
-                  <Menu className="w-6 h-6" />
-                )}
+                <Menu className="w-6 h-6" />
               </button>
             </div>
           </div>
         </div>
+      </header>
 
-        {/* Mobile Slide-out Menu */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-5 shadow-xl space-y-4 max-h-[82vh] overflow-y-auto motion-preset-slide-down-sm motion-preset-fade motion-duration-250">
-            {isAuthenticated && user && (
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-50 to-slate-50 border border-purple-100 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-11 h-11 rounded-xl ${avatarTheme.gradient} text-white flex items-center justify-center font-extrabold text-sm shadow-sm`}
-                  >
-                    {user.name.charAt(0).toUpperCase()}
+      {/* Shadcn Mobile Sheet Drawer */}
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent
+          side="right"
+          className="lg:hidden p-0 w-[86vw] sm:max-w-sm flex flex-col overflow-hidden bg-white"
+        >
+          <SheetHeader className="px-5 pt-5 pb-4 border-b border-slate-100 shrink-0">
+            <SheetTitle className="flex items-center gap-2">
+              <EventoraLogo size="sm" />
+            </SheetTitle>
+            <SheetDescription className="text-[11px] text-slate-500">
+              Navigate events, services, packages &amp; account
+            </SheetDescription>
+          </SheetHeader>
+
+          <ScrollArea className="flex-1 min-h-0">
+            <div className="p-5 space-y-5">
+              {isAuthenticated && user && (
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-50 to-slate-50 border border-purple-100 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-11 h-11 rounded-xl ${avatarTheme.gradient} text-white flex items-center justify-center font-extrabold text-sm shadow-sm`}
+                    >
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-extrabold text-[#172554] truncate">
+                        {user.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {user.email}
+                      </div>
+                    </div>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-extrabold text-[#172554] truncate">
-                      {user.name}
-                    </div>
-                    <div className="text-[11px] text-slate-500 truncate">
-                      {user.email}
-                    </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href={
+                        user.role === "SUPER_ADMIN" || user.role === "ADMIN"
+                          ? "/admin/profile"
+                          : "/dashboard/profile"
+                      }
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="py-2 px-3 rounded-xl bg-white border border-slate-200 text-center text-xs font-bold text-[#172554]"
+                    >
+                      Manage Profile
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setQuickEditOpen(true);
+                      }}
+                      className="py-2 px-3 rounded-xl bg-[#7C3AED] text-center text-xs font-bold text-white"
+                    >
+                      Quick Edit
+                    </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+              )}
+
+              <div className="space-y-1">
+                <Link
+                  href="/"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold transition ${
+                    pathname === "/"
+                      ? "bg-purple-50 text-[#7C3AED]"
+                      : "text-slate-800 hover:bg-slate-50 hover:text-[#7C3AED]"
+                  }`}
+                >
+                  <span>Home</span>
+                </Link>
+                <Link
+                  href="/packages"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold transition ${
+                    pathname?.startsWith("/packages")
+                      ? "bg-purple-50 text-[#7C3AED]"
+                      : "text-slate-800 hover:bg-slate-50 hover:text-[#7C3AED]"
+                  }`}
+                >
+                  <span>Packages</span>
+                </Link>
+              </div>
+
+              {navDropdowns.map((menu) => (
+                <div key={menu.name} className="space-y-1.5">
+                  <div className="px-3 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+                    {menu.name}
+                  </div>
+                  <div className="pl-3 space-y-1 border-l-2 border-purple-100 ml-3">
+                    {menu.items.map((sub: any) => {
+                      const SubIcon = sub.icon;
+                      return (
+                        <Link
+                          key={sub.label}
+                          href={sub.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-purple-50/70 hover:text-[#7C3AED] transition"
+                        >
+                          <SubIcon className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+                          <span>{sub.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                <Link
+                  href="/about"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2 rounded-xl bg-slate-50 text-center text-xs font-bold text-slate-700 hover:text-[#7C3AED]"
+                >
+                  About
+                </Link>
+                <Link
+                  href="/blog"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2 rounded-xl bg-slate-50 text-center text-xs font-bold text-slate-700 hover:text-[#7C3AED]"
+                >
+                  Blog
+                </Link>
+                <Link
+                  href="/guide"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2 rounded-xl bg-slate-50 text-center text-xs font-bold text-slate-700 hover:text-[#7C3AED]"
+                >
+                  Guide
+                </Link>
+              </div>
+
+              {isAuthenticated && user ? (
+                <div className="pt-4 border-t border-slate-100 space-y-2.5">
                   <Link
-                    href={
-                      user.role === "SUPER_ADMIN" || user.role === "ADMIN"
-                        ? "/admin/profile"
-                        : "/dashboard/profile"
-                    }
+                    href={user.role === "SUPER_ADMIN" || user.role === "ADMIN" ? "/admin" : "/dashboard"}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="py-2 px-3 rounded-xl bg-white border border-slate-200 text-center text-xs font-bold text-[#172554]"
+                    className="block w-full text-center py-2.5 rounded-xl bg-[#172554] text-white font-bold text-xs shadow-sm"
                   >
-                    Manage Profile
+                    Go to{" "}
+                    {user.role === "SUPER_ADMIN" || user.role === "ADMIN" ? "Admin Console" : "Dashboard"}
                   </Link>
                   <button
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
-                      setQuickEditOpen(true);
+                      handleLogout();
                     }}
-                    className="py-2 px-3 rounded-xl bg-[#7C3AED] text-center text-xs font-bold text-white"
+                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 text-xs text-red-600 font-bold"
                   >
-                    Quick Edit
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
                   </button>
                 </div>
-              </div>
-            )}
-
-            <div className="space-y-1">
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block font-semibold text-slate-800 hover:text-[#7C3AED] py-1.5"
-              >
-                Home
-              </Link>
-            </div>
-
-            {navDropdowns.map((menu) => (
-              <div key={menu.name} className="space-y-1.5">
-                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  {menu.name}
+              ) : (
+                <div className="pt-4 border-t border-slate-100 flex gap-3">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 text-center py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 text-center py-2.5 rounded-xl bg-[#7C3AED] text-white font-bold text-xs"
+                  >
+                    Get Started
+                  </Link>
                 </div>
-                <div className="pl-3 space-y-1 border-l-2 border-purple-100">
-                  {menu.items.map((sub) => (
-                    <Link
-                      key={sub.label}
-                      href={sub.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="block text-sm text-slate-600 hover:text-[#7C3AED] py-1"
-                    >
-                      {sub.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            <div className="flex items-center gap-6 pt-1">
-              <Link
-                href="/about"
-                onClick={() => setMobileMenuOpen(false)}
-                className="font-semibold text-slate-800 hover:text-[#7C3AED] py-1"
-              >
-                About
-              </Link>
-              <Link
-                href="/guide"
-                onClick={() => setMobileMenuOpen(false)}
-                className="font-semibold text-slate-800 hover:text-[#7C3AED] py-1"
-              >
-                Guide
-              </Link>
+              )}
             </div>
-
-            {isAuthenticated && user ? (
-              <div className="pt-4 border-t border-slate-100 space-y-2">
-                <Link
-                  href={user.role === "SUPER_ADMIN" || user.role === "ADMIN" ? "/admin" : "/dashboard"}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block w-full text-center py-2.5 rounded-xl bg-[#172554] text-white font-semibold text-sm"
-                >
-                  Go to{" "}
-                  {user.role === "SUPER_ADMIN" || user.role === "ADMIN" ? "Admin Console" : "Dashboard"}
-                </Link>
-                <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    handleLogout();
-                  }}
-                  className="block w-full text-center py-2 text-sm text-red-600 font-semibold"
-                >
-                  Sign Out
-                </button>
-              </div>
-            ) : (
-              <div className="pt-4 border-t border-slate-100 flex gap-3">
-                <Link
-                  href="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 text-center py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm"
-                >
-                  Login
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 text-center py-2.5 rounded-xl bg-[#7C3AED] text-white font-semibold text-sm"
-                >
-                  Get Started
-                </Link>
-              </div>
-            )}
-          </div>
-        )}
-      </header>
+          </ScrollArea>
+        </SheetContent>
+      </Sheet>
 
       {/* Right-Side Sheet Drawer: Quick Edit Profile */}
       <QuickEditProfileSheet

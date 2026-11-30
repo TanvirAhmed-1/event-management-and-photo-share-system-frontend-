@@ -115,7 +115,7 @@ export default function AdminLayout({
           isActive: pathname === "/admin/food",
         },
         {
-          label: "Storage Plans",
+          label: "Event Packages & Plans",
           href: "/admin/packages",
           icon: Database,
           isActive: pathname === "/admin/packages",

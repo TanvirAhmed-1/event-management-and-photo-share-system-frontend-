@@ -1,10 +1,11 @@
 "use client";
 
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { useAppSelector } from "@/redux/hook";
 import { useGetAllEventsQuery } from "@/redux/features/event/eventApi";
 import { useGetAllUsersAdminQuery } from "@/redux/features/user/userApi";
-import { useGetAllPackagesQuery } from "@/redux/features/package/packageApi";
+import { useGetAllEventPackagesQuery } from "@/redux/features/eventPackage/eventPackageApi";
 import { useGetAllServicesQuery } from "@/redux/features/serviceCatalog/serviceCatalogApi";
 import { useGetAllFoodItemsQuery } from "@/redux/features/food/foodApi";
 import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
@@ -13,7 +14,7 @@ import {
   Layers,
   Wrench,
   Utensils,
-  Database,
+  Package,
   Users,
   Calendar,
   ArrowRight,
@@ -31,49 +32,86 @@ export default function AdminDashboardPage() {
 
   const { data: eventsRes } = useGetAllEventsQuery(undefined);
   const { data: usersRes } = useGetAllUsersAdminQuery(undefined);
-  const { data: packagesRes } = useGetAllPackagesQuery(undefined);
-  const { data: servicesRes } = useGetAllServicesQuery();
-  const { data: foodRes } = useGetAllFoodItemsQuery();
-  const { data: eventTypesRes } = useGetAllEventTypesQuery();
+  const { data: eventPackagesRes } = useGetAllEventPackagesQuery({ includeInactive: true });
+  const { data: servicesRes } = useGetAllServicesQuery({ includeInactive: true });
+  const { data: foodRes } = useGetAllFoodItemsQuery({ includeInactive: true });
+  const { data: eventTypesRes } = useGetAllEventTypesQuery({ includeInactive: true });
+
+  const events = useMemo(() => eventsRes?.data || [], [eventsRes]);
+  const services = useMemo(() => servicesRes?.data || [], [servicesRes]);
+  const eventPackages = useMemo(() => eventPackagesRes?.data || [], [eventPackagesRes]);
+
+  const kpis = useMemo(() => {
+    let packageBookings = 0;
+    let customBookings = 0;
+    let pendingCount = 0;
+    let confirmedRevenue = 0;
+
+    for (const ev of events) {
+      if (ev.bookingMode === "PACKAGE" || ev.eventPackageId) packageBookings += 1;
+      else customBookings += 1;
+
+      if (ev.status === "DRAFT" || ev.status === "BOOKING_IN_PROGRESS" || ev.status === "PLANNING") {
+        pendingCount += 1;
+      }
+
+      if (ev.status === "CONFIRMED" || ev.status === "COMPLETED") {
+        confirmedRevenue += Number(ev.budget?.grandTotal || ev.eventPackage?.basePrice || 0);
+      }
+    }
+
+    const serviceTierCount = services.reduce(
+      (sum: number, s: any) => sum + (Array.isArray(s.packages) ? s.packages.length : 0),
+      0
+    );
+
+    return {
+      packageBookings,
+      customBookings,
+      pendingCount,
+      confirmedRevenue,
+      serviceTierCount,
+    };
+  }, [events, services]);
 
   const modules = [
     {
-      title: "Event Types",
-      description: "Manage wedding, birthday, corporate & gala categories.",
+      title: "Event Types & Matrix",
+      description: "Assign valid services and catering dishes for each event category.",
       href: "/admin/event-types",
       count: `${eventTypesRes?.data?.length || 0} categories`,
       icon: Layers,
       accent: "bg-purple-50 text-[#7C3AED] border-purple-200/80",
     },
     {
-      title: "Services Catalog",
-      description: "Photography, decoration, sound, and venue packages.",
+      title: "Services & 3-Tier Pricing",
+      description: "Photography, food buffets, lighting, AI storage & 3-tier prices.",
       href: "/admin/services",
-      count: `${servicesRes?.data?.length || 0} services`,
+      count: `${services.length} services · ${kpis.serviceTierCount} tiers`,
       icon: Wrench,
       accent: "bg-indigo-50 text-indigo-600 border-indigo-200/80",
     },
     {
       title: "Food & Catering",
-      description: "Buffet courses, banquet per-plate menus & veg tags.",
+      description: "Buffet courses, per-plate dishes, dietary labels & dish photos.",
       href: "/admin/food",
       count: `${foodRes?.data?.length || 0} menu items`,
       icon: Utensils,
       accent: "bg-amber-50 text-amber-600 border-amber-200/80",
     },
     {
-      title: "Storage Plans",
-      description: "Cloud storage tiers and AI gallery quotas for hosts.",
+      title: "Event Celebration Packages",
+      description: "Wedding, Birthday & Corporate packages with bundled services.",
       href: "/admin/packages",
-      count: `${packagesRes?.data?.length || 0} active plans`,
-      icon: Database,
+      count: `${eventPackages.length} packages`,
+      icon: Package,
       accent: "bg-emerald-50 text-emerald-600 border-emerald-200/80",
     },
     {
-      title: "Platform Events",
-      description: "Inspect host event galleries and guest portals.",
+      title: "Platform Events & Requests",
+      description: "Inspect custom builds, edit user bookings & approve dates.",
       href: "/admin/events",
-      count: `${eventsRes?.data?.length || 0} events`,
+      count: `${events.length} bookings`,
       icon: Calendar,
       accent: "bg-sky-50 text-sky-600 border-sky-200/80",
     },
@@ -88,7 +126,7 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-8 motion-preset-slide-up-sm motion-preset-fade motion-duration-500">
+    <div className="max-w-[1240px] mx-auto space-y-8 motion-preset-slide-up-sm motion-preset-fade motion-duration-500">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
         <div>
@@ -100,7 +138,7 @@ export default function AdminDashboardPage() {
             Eventora Administration
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Govern categories, services, catering menus, photo quotas, and platform bookings.
+            Govern categories, 3-tier services, catering menus, celebration packages, and custom event bookings.
           </p>
         </div>
 
@@ -117,10 +155,15 @@ export default function AdminDashboardPage() {
       {/* Statistics Overview Bar */}
       <AdminStats
         userCount={usersRes?.data?.length || 0}
-        eventCount={eventsRes?.data?.length || 0}
-        serviceCount={servicesRes?.data?.length || 0}
+        eventCount={events.length}
+        packageBookingCount={kpis.packageBookings}
+        customBookingCount={kpis.customBookings}
+        pendingCount={kpis.pendingCount}
+        confirmedRevenue={kpis.confirmedRevenue}
+        serviceCount={services.length}
+        serviceTierCount={kpis.serviceTierCount}
         foodCount={foodRes?.data?.length || 0}
-        packageCount={packagesRes?.data?.length || 0}
+        eventPackageCount={eventPackages.length}
       />
 
       {/* Quick Module Cards */}
@@ -130,7 +173,7 @@ export default function AdminDashboardPage() {
             Management Modules
           </h2>
           <p className="text-xs text-slate-500">
-            Jump directly to any catalog, quota, or moderation section from the left sidebar or cards below.
+            Jump directly to any catalog, package builder, or booking request module below.
           </p>
         </div>
 

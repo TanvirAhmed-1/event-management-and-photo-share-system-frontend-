@@ -10,6 +10,7 @@ import {
   useUpdateServiceMutation,
   useDeleteServiceMutation,
   useCreateServicePackageMutation,
+  useUpdateServicePackageMutation,
   useDeleteServicePackageMutation,
   ServiceItem,
   ServicePackageItem,
@@ -164,10 +165,13 @@ export default function AdminServices() {
     useCreateCategoryMutation();
   const [createServicePackage, { isLoading: isCreatingPkg }] =
     useCreateServicePackageMutation();
+  const [updateServicePackage, { isLoading: isUpdatingPkg }] =
+    useUpdateServicePackageMutation();
   const [deleteServicePackage] = useDeleteServicePackageMutation();
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [pricingModelFilter, setPricingModelFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -187,11 +191,13 @@ export default function AdminServices() {
 
   // Service Packages management sheet
   const [pkgSheetService, setPkgSheetService] = useState<ServiceItem | null>(null);
+  const [editingPkg, setEditingPkg] = useState<ServicePackageItem | null>(null);
   const [pkgName, setPkgName] = useState("");
   const [pkgPricingModel, setPkgPricingModel] = useState<PricingModel>("FIXED");
   const [pkgPrice, setPkgPrice] = useState("");
   const [pkgDescription, setPkgDescription] = useState("");
   const [pkgFeaturesText, setPkgFeaturesText] = useState("");
+  const [isGeneratingTiers, setIsGeneratingTiers] = useState(false);
   const [deletePkgTarget, setDeletePkgTarget] = useState<{
     id: string;
     name: string;
@@ -215,14 +221,17 @@ export default function AdminServices() {
       const matchesCategory =
         categoryFilter === "ALL" || s.categoryId === categoryFilter;
 
+      const matchesPricing =
+        pricingModelFilter === "ALL" || s.pricingModel === pricingModelFilter;
+
       const matchesStatus =
         statusFilter === "ALL" ||
         (statusFilter === "ACTIVE" && s.isActive) ||
         (statusFilter === "INACTIVE" && !s.isActive);
 
-      return matchesQuery && matchesCategory && matchesStatus;
+      return matchesQuery && matchesCategory && matchesPricing && matchesStatus;
     });
-  }, [services, search, categoryFilter, statusFilter]);
+  }, [services, search, categoryFilter, pricingModelFilter, statusFilter]);
 
   const { paginatedItems: paginatedServices, safePage } = paginateItems(
     filtered,
@@ -401,7 +410,70 @@ export default function AdminServices() {
     ? services.find((s) => s.id === pkgSheetService.id) || pkgSheetService
     : null;
 
-  const handleAddServicePackage = async (e: React.FormEvent) => {
+  const resetPkgForm = (defaultModel?: PricingModel) => {
+    setEditingPkg(null);
+    setPkgName("");
+    setPkgPricingModel(defaultModel || activePkgService?.pricingModel || "FIXED");
+    setPkgPrice("");
+    setPkgDescription("");
+    setPkgFeaturesText("");
+  };
+
+  const openEditPkgForm = (pkg: ServicePackageItem) => {
+    setEditingPkg(pkg);
+    setPkgName(pkg.name || "");
+    setPkgPricingModel(pkg.pricingModel || "FIXED");
+    setPkgPrice(pkg.price !== null && pkg.price !== undefined ? String(pkg.price) : "");
+    setPkgDescription(pkg.description || "");
+    setPkgFeaturesText(Array.isArray(pkg.features) ? pkg.features.join("\n") : "");
+  };
+
+  const handleGenerateThreeTiers = async () => {
+    if (!activePkgService) return;
+    const base = Number(activePkgService.basePrice || 5000);
+    const model = activePkgService.pricingModel || "FIXED";
+    const tiers = [
+      {
+        name: `Starter ${activePkgService.name}`,
+        pricingModel: model,
+        price: Math.round(base),
+        description: `Essential entry tier for ${activePkgService.name}.`,
+        features: ["Verified Team Setup", "Standard Equipment", "On-Time Delivery"],
+      },
+      {
+        name: `Premium ${activePkgService.name}`,
+        pricingModel: model,
+        price: Math.round(base * 1.65),
+        description: `Upgraded mid-tier setup with extended deliverables and senior team.`,
+        features: ["Senior Specialist Team", "Upgraded Equipment Rig", "Extended Coverage", "Priority Support"],
+      },
+      {
+        name: `Royal Signature ${activePkgService.name}`,
+        pricingModel: model,
+        price: Math.round(base * 2.5),
+        description: `Flagship luxury tier with VIP finish and full concierge support.`,
+        features: ["Flagship Production Crew", "Luxury Finish & Props", "VIP Concierge", "Instant AI Integration"],
+      },
+    ];
+
+    setIsGeneratingTiers(true);
+    try {
+      for (const tier of tiers) {
+        await createServicePackage({
+          serviceId: activePkgService.id,
+          ...tier,
+        }).unwrap();
+      }
+      toast.success("Generated 3 default tiers (Starter / Premium / Royal)!");
+      refetch();
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Failed to generate tiers");
+    } finally {
+      setIsGeneratingTiers(false);
+    }
+  };
+
+  const handleSaveServicePackage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePkgService) return;
     if (!pkgName.trim()) {
@@ -414,22 +486,31 @@ export default function AdminServices() {
       .filter(Boolean);
 
     try {
-      await createServicePackage({
-        serviceId: activePkgService.id,
-        name: pkgName.trim(),
-        description: pkgDescription.trim() || undefined,
-        pricingModel: pkgPricingModel,
-        price: toFloatOrNull(pkgPrice),
-        features,
-      }).unwrap();
-      toast.success("Service package added!");
-      setPkgName("");
-      setPkgPrice("");
-      setPkgDescription("");
-      setPkgFeaturesText("");
+      if (editingPkg) {
+        await updateServicePackage({
+          id: editingPkg.id,
+          name: pkgName.trim(),
+          description: pkgDescription.trim() || undefined,
+          pricingModel: pkgPricingModel,
+          price: toFloatOrNull(pkgPrice),
+          features,
+        }).unwrap();
+        toast.success("Service tier updated!");
+      } else {
+        await createServicePackage({
+          serviceId: activePkgService.id,
+          name: pkgName.trim(),
+          description: pkgDescription.trim() || undefined,
+          pricingModel: pkgPricingModel,
+          price: toFloatOrNull(pkgPrice),
+          features,
+        }).unwrap();
+        toast.success("Service tier added!");
+      }
+      resetPkgForm();
       refetch();
     } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to add package");
+      toast.error(err?.data?.message || "Failed to save package");
     }
   };
 
@@ -472,52 +553,101 @@ export default function AdminServices() {
         </button>
       </div>
 
-      {/* Horizontal Filter Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-50/70 p-2.5">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <Input
-            type="text"
-            placeholder="Search service name, slug, category..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs bg-white w-full"
-          />
+      {/* Category Filter Tabs + Search & Pricing Filter Toolbar */}
+      <div className="space-y-3 rounded-xl border border-slate-200/70 bg-slate-50/70 p-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <button
+            type="button"
+            onClick={() => {
+              setCategoryFilter("ALL");
+              setCurrentPage(1);
+            }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+              categoryFilter === "ALL"
+                ? "bg-[#172554] text-white shadow-2xs"
+                : "bg-white text-slate-600 hover:bg-purple-50 border border-slate-200"
+            }`}
+          >
+            All Categories ({services.length})
+          </button>
+          {categories.map((c) => {
+            const count = services.filter((srv) => srv.categoryId === c.id).length;
+            const active = categoryFilter === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  setCategoryFilter(c.id);
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+                  active
+                    ? "bg-[#7C3AED] text-white shadow-2xs"
+                    : "bg-white text-slate-600 hover:bg-purple-50 border border-slate-200"
+                }`}
+              >
+                {c.name} ({count})
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
-          <Select
-            value={categoryFilter}
-            onValueChange={setCategoryFilter}
-            className="w-full sm:w-44 shrink-0"
-          >
-            <SelectTrigger className="h-9 text-xs bg-white">
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Categories</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              type="text"
+              placeholder="Search service name, slug, category..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="pl-9 h-9 text-xs bg-white w-full"
+            />
+          </div>
 
-          <Select
-            value={statusFilter}
-            onValueChange={(v) => setStatusFilter(v as "ALL" | "ACTIVE" | "INACTIVE")}
-            className="w-full sm:w-36 shrink-0"
-          >
-            <SelectTrigger className="h-9 text-xs bg-white">
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Status</SelectItem>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="INACTIVE">Inactive</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <Select
+              value={pricingModelFilter}
+              onValueChange={(v) => {
+                setPricingModelFilter(v);
+                setCurrentPage(1);
+              }}
+              className="w-full sm:w-44 shrink-0"
+            >
+              <SelectTrigger className="h-9 text-xs bg-white">
+                <SelectValue placeholder="All Pricing Bases" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Pricing Bases</SelectItem>
+                {PRICING_MODELS.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v as "ALL" | "ACTIVE" | "INACTIVE");
+                setCurrentPage(1);
+              }}
+              className="w-full sm:w-32 shrink-0"
+            >
+              <SelectTrigger className="h-9 text-xs bg-white">
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Status</SelectItem>
+                <SelectItem value="ACTIVE">Active</SelectItem>
+                <SelectItem value="INACTIVE">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
@@ -615,6 +745,18 @@ export default function AdminServices() {
                         {s.pricingModel}
                         {s.unitLabel ? ` · ${s.unitLabel}` : ""}
                       </div>
+                      {Array.isArray(s.packages) && s.packages.length > 0 && (
+                        <div className="text-[10px] font-semibold text-[#7C3AED] mt-0.5">
+                          {s.packages.length} Tiers: ৳
+                          {Math.min(
+                            ...s.packages.map((p) => Number(p.price || 0))
+                          ).toLocaleString()}{" "}
+                          – ৳
+                          {Math.max(
+                            ...s.packages.map((p) => Number(p.price || 0))
+                          ).toLocaleString()}
+                        </div>
+                      )}
                     </TableCell>
 
                     <TableCell>
@@ -653,12 +795,15 @@ export default function AdminServices() {
                     <TableCell>
                       <button
                         type="button"
-                        onClick={() => setPkgSheetService(s)}
+                        onClick={() => {
+                          setPkgSheetService(s);
+                          resetPkgForm(s.pricingModel);
+                        }}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:border-violet-300 hover:bg-violet-50 text-slate-700 hover:text-violet-700 text-[11px] font-semibold transition"
                         title="Manage Service Packages"
                       >
                         <Package className="w-3.5 h-3.5" />
-                        <span>{pkgCount} pkg</span>
+                        <span>{pkgCount} tiers</span>
                       </button>
                       {eventCount > 0 && (
                         <span className="block text-[10px] text-slate-400 mt-0.5">
@@ -1160,38 +1305,80 @@ export default function AdminServices() {
       {/* Manage Service Packages Shadcn Modal (Dialog) */}
       <Dialog
         open={Boolean(activePkgService)}
-        onOpenChange={(open) => !open && setPkgSheetService(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPkgSheetService(null);
+            resetPkgForm();
+          }
+        }}
       >
         <DialogContent
-          onClose={() => setPkgSheetService(null)}
-          className="max-w-xl max-h-[85vh] flex flex-col overflow-hidden p-0"
+          onClose={() => {
+            setPkgSheetService(null);
+            resetPkgForm();
+          }}
+          className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0"
         >
           <DialogHeader className="px-5 pt-4 pb-3 mb-0 border-b border-slate-100 shrink-0">
-            <DialogTitle>Packages — {activePkgService?.name}</DialogTitle>
-            <DialogDescription>
-              Add or remove tiered packages (e.g. Basic, Standard, Royal) under this
-              service.
-            </DialogDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <div>
+                <DialogTitle>Price Tiers — {activePkgService?.name}</DialogTitle>
+                <DialogDescription>
+                  Create, edit, or auto-generate tiered price options (Starter, Premium, Royal) for this service.
+                </DialogDescription>
+              </div>
+              {(!activePkgService?.packages || activePkgService.packages.length === 0) && (
+                <button
+                  type="button"
+                  disabled={isGeneratingTiers}
+                  onClick={handleGenerateThreeTiers}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-extrabold transition shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>
+                    {isGeneratingTiers
+                      ? "Generating..."
+                      : "Generate 3 Default Tiers"}
+                  </span>
+                </button>
+              )}
+            </div>
           </DialogHeader>
 
           <ScrollArea className="flex-1 min-h-0 max-h-[calc(85vh-5rem)]">
             <div className="p-4 sm:p-5 space-y-4">
             {/* Existing packages list */}
             <div className="space-y-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Existing Packages ({activePkgService?.packages?.length || 0})
-              </p>
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Existing Price Tiers ({activePkgService?.packages?.length || 0})
+                </p>
+                {activePkgService?.packages && activePkgService.packages.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isGeneratingTiers}
+                    onClick={handleGenerateThreeTiers}
+                    className="text-[10px] font-bold text-[#7C3AED] hover:underline"
+                  >
+                    + Auto-Add 3 Tiers (Starter/Premium/Royal)
+                  </button>
+                )}
+              </div>
 
               {!activePkgService?.packages || activePkgService.packages.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
-                  No packages added to this service yet.
+                  No price tiers added to this service yet. Click &ldquo;Generate 3 Default Tiers&rdquo; or add one below.
                 </div>
               ) : (
                 <div className="space-y-2">
                   {activePkgService.packages.map((pkg: ServicePackageItem) => (
                     <div
                       key={pkg.id}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 bg-slate-50/50"
+                      className={`flex items-start justify-between gap-3 rounded-xl border p-3 transition ${
+                        editingPkg?.id === pkg.id
+                          ? "border-[#7C3AED] bg-purple-50/50"
+                          : "border-slate-200 bg-slate-50/50"
+                      }`}
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -1202,7 +1389,7 @@ export default function AdminServices() {
                             {pkg.pricingModel}
                           </span>
                         </div>
-                        <p className="text-xs font-bold text-[#7C3AED] mt-0.5">
+                        <p className="text-xs font-extrabold text-[#7C3AED] mt-0.5">
                           {pkg.price !== null && pkg.price !== undefined
                             ? `৳${Number(pkg.price).toLocaleString()}`
                             : "Custom Quote"}
@@ -1225,33 +1412,54 @@ export default function AdminServices() {
                           </div>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDeletePkgTarget({ id: pkg.id, name: pkg.name })
-                        }
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0"
-                        title="Delete package"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditPkgForm(pkg)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-[#7C3AED] hover:bg-violet-50 transition"
+                          title="Edit tier"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDeletePkgTarget({ id: pkg.id, name: pkg.name })
+                          }
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                          title="Delete tier"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Add new package form */}
+            {/* Add / Edit package form */}
             <form
-              onSubmit={handleAddServicePackage}
+              onSubmit={handleSaveServicePackage}
               className="space-y-3 pt-4 border-t border-slate-100"
             >
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Add New Package
-              </p>
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {editingPkg ? `Edit Tier: ${editingPkg.name}` : "Add New Price Tier"}
+                </p>
+                {editingPkg && (
+                  <button
+                    type="button"
+                    onClick={() => resetPkgForm()}
+                    className="text-[11px] font-bold text-slate-500 hover:text-[#7C3AED]"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">Package Name *</Label>
+                <Label className="text-xs">Tier Name *</Label>
                 <Input
                   type="text"
                   value={pkgName}
@@ -1302,7 +1510,7 @@ export default function AdminServices() {
                   type="text"
                   value={pkgDescription}
                   onChange={(e) => setPkgDescription(e.target.value)}
-                  placeholder="Short package summary"
+                  placeholder="Short package tier summary"
                   className="text-xs h-9"
                 />
               </div>
@@ -1320,10 +1528,14 @@ export default function AdminServices() {
 
               <button
                 type="submit"
-                disabled={isCreatingPkg}
-                className="w-full py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold disabled:opacity-50 transition"
+                disabled={isCreatingPkg || isUpdatingPkg}
+                className="w-full py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold disabled:opacity-50 transition"
               >
-                {isCreatingPkg ? "Adding..." : "Add Package"}
+                {isCreatingPkg || isUpdatingPkg
+                  ? "Saving..."
+                  : editingPkg
+                  ? "Update Price Tier"
+                  : "Add Price Tier"}
               </button>
             </form>
           </div>

@@ -24,6 +24,7 @@ export default function DashboardEventsPage() {
   const [deleteEvent] = useDeleteEventMutation();
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<any | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -72,7 +73,10 @@ export default function DashboardEventsPage() {
         </div>
 
         <button
-          onClick={() => setSheetOpen(true)}
+          onClick={() => {
+            setEditingEvent(null);
+            setSheetOpen(true);
+          }}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#7C3AED]/20 transition-all hover:scale-105 active:scale-95 shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -127,14 +131,26 @@ export default function DashboardEventsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredEvents.map((ev: any) => (
-            <EventPoolCard key={ev.id} event={ev} onDelete={handleDeleteEvent} />
+            <EventPoolCard
+              key={ev.id}
+              event={ev}
+              onDelete={handleDeleteEvent}
+              onEdit={(item) => {
+                setEditingEvent(item);
+                setSheetOpen(true);
+              }}
+            />
           ))}
         </div>
       )}
 
       <CreateEventSheet
         open={sheetOpen}
-        onOpenChange={setSheetOpen}
+        onOpenChange={(open) => {
+          setSheetOpen(open);
+          if (!open) setEditingEvent(null);
+        }}
+        editingEvent={editingEvent}
         onCreated={refetch}
       />
 

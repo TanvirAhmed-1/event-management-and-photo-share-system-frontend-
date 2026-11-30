@@ -16,6 +16,13 @@ import {
   ImageIcon,
   ShieldCheck,
   Sparkles,
+  Package,
+  Wrench,
+  Utensils,
+  Users,
+  MapPin,
+  Receipt,
+  Pencil,
 } from "lucide-react";
 import {
   Sheet,
@@ -26,6 +33,7 @@ import {
 } from "@/components/ui/sheet";
 import FileUpload from "@/components/FileUpload";
 import DeleteConfirmDialog from "@/components/shared/DeleteConfirmDialog";
+import CreateEventSheet from "@/components/shared/CreateEventSheet";
 import toast from "react-hot-toast";
 import Link from "next/link";
 
@@ -41,6 +49,7 @@ export default function EventDetail() {
   const [reprocessEvent, { isLoading: reprocessLoading }] = useReprocessEventMutation();
 
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [editBookingOpen, setEditBookingOpen] = useState(false);
 
   const event = eventResponse?.data || null;
   const photos = photosResponse?.data || [];
@@ -185,6 +194,15 @@ export default function EventDetail() {
 
           <div className="flex flex-wrap items-center gap-3">
             <button
+              type="button"
+              onClick={() => setEditBookingOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-[#7C3AED] text-xs font-bold transition shadow-2xs"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>Edit Booking &amp; Services</span>
+            </button>
+
+            <button
               onClick={() => setUploadOpen(!uploadOpen)}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs"
             >
@@ -211,6 +229,157 @@ export default function EventDetail() {
             </button>
           </div>
         </div>
+
+        {/* Booked Event Package, Services, Food Catering & Budget Summary */}
+        {event && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Column 1: Package & Event Schedule */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#172554]">
+                  <Package className="w-4 h-4 text-[#7C3AED]" />
+                  <span>
+                    {event.bookingMode === "PACKAGE"
+                      ? "Booked Event Package"
+                      : "Custom Built Event"}
+                  </span>
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">
+                  {event.status || "CONFIRMED"}
+                </span>
+              </div>
+
+              <div>
+                <p className="text-sm font-extrabold text-[#7C3AED]">
+                  {event.eventPackage?.name ||
+                    event.eventType?.name ||
+                    "Custom Event Package"}
+                </p>
+                {event.eventNo && (
+                  <p className="text-[11px] font-mono text-slate-400">
+                    Booking Ref: {event.eventNo}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                {event.eventDate && (
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5 text-[#7C3AED]" />
+                    <span>{new Date(event.eventDate).toLocaleDateString()}</span>
+                  </div>
+                )}
+                {event.venue && (
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-3.5 h-3.5 text-[#7C3AED]" />
+                    <span>{event.venue}</span>
+                  </div>
+                )}
+                {event.guestCount && (
+                  <div className="flex items-center gap-2">
+                    <Users className="w-3.5 h-3.5 text-[#7C3AED]" />
+                    <span>{event.guestCount} Expected Guests</span>
+                  </div>
+                )}
+              </div>
+
+              {event.budget && (
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#172554]">
+                    <Receipt className="w-3.5 h-3.5 text-[#7C3AED]" />
+                    <span>Total Event Budget</span>
+                  </span>
+                  <span className="text-base font-extrabold text-[#7C3AED]">
+                    ৳{Number(event.budget.grandTotal || 0).toLocaleString()}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Column 2: Selected Event Services */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#172554]">
+                  <Wrench className="w-4 h-4 text-[#7C3AED]" />
+                  <span>Booked Services ({event.serviceSelections?.length || 0})</span>
+                </span>
+              </div>
+
+              {!event.serviceSelections || event.serviceSelections.length === 0 ? (
+                <p className="text-xs text-slate-400 py-4">
+                  No individual services attached.
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                  {event.serviceSelections.map((sel: any) => (
+                    <div
+                      key={sel.id}
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/60 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#172554] truncate">
+                          {sel.nameSnapshot || sel.service?.name || "Service"}
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          Qty: {sel.quantity || 1}
+                          {sel.hours ? ` · ${sel.hours}h` : ""}
+                          {sel.days ? ` · ${sel.days}d` : ""}
+                        </p>
+                      </div>
+                      <span className="font-bold text-[#7C3AED] shrink-0">
+                        {Number(sel.lineTotalSnapshot || 0) === 0
+                          ? "Included"
+                          : `৳${Number(sel.lineTotalSnapshot).toLocaleString()}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Column 3: Selected Food & Catering Menu */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#172554]">
+                  <Utensils className="w-4 h-4 text-amber-600" />
+                  <span>Catering Menu ({event.foodSelections?.length || 0})</span>
+                </span>
+              </div>
+
+              {!event.foodSelections || event.foodSelections.length === 0 ? (
+                <p className="text-xs text-slate-400 py-4">
+                  No catering dishes selected.
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                  {event.foodSelections.map((food: any) => (
+                    <div
+                      key={food.id}
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/60 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#172554] truncate">
+                          {food.nameSnapshot ||
+                            food.foodItem?.name ||
+                            food.foodPackage?.name ||
+                            "Dish"}
+                        </p>
+                        <p className="text-[10px] text-slate-400">
+                          {food.quantitySnapshot || event.guestCount || 100} Guests
+                        </p>
+                      </div>
+                      <span className="font-bold text-amber-700 shrink-0">
+                        {Number(food.lineTotalSnapshot || 0) === 0
+                          ? "Included"
+                          : `৳${Number(food.lineTotalSnapshot).toLocaleString()}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Upload Photos Slide-Over Sheet */}
         <Sheet open={uploadOpen} onOpenChange={setUploadOpen}>
@@ -301,6 +470,15 @@ export default function EventDetail() {
           description="Are you sure you want to delete this photo? Face embeddings for this photo will also be removed."
           isLoading={isDeletingPhoto}
           onConfirm={confirmDeletePhoto}
+        />
+
+        <CreateEventSheet
+          open={editBookingOpen}
+          onOpenChange={setEditBookingOpen}
+          editingEvent={event}
+          onCreated={() => {
+            refetchEvent();
+          }}
         />
       </div>
   );

@@ -95,6 +95,17 @@ const serviceCatalogApi = baseApi.injectEndpoints({
       }),
       providesTags: ["service"],
     }),
+    assignServicesToEventType: builder.mutation<
+      { success: boolean; data: any[] },
+      { eventTypeId: string; services: Array<{ serviceId: string; isActive?: boolean; displayOrder?: number }> }
+    >({
+      query: ({ eventTypeId, services }) => ({
+        url: `/services/assignments/${eventTypeId}`,
+        method: "PUT",
+        body: { services },
+      }),
+      invalidatesTags: ["service", "eventType"],
+    }),
     createService: builder.mutation({
       query: (body) => ({
         url: "/services",
@@ -156,6 +167,7 @@ export const {
   useCreateCategoryMutation,
   useGetAllServicesQuery,
   useGetServicesByEventTypeQuery,
+  useAssignServicesToEventTypeMutation,
   useCreateServiceMutation,
   useUpdateServiceMutation,
   useDeleteServiceMutation,

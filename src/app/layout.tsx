@@ -3,6 +3,7 @@ import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import Navbar from "@/components/shared/Navbar";
+import MobileBottomNav from "@/components/shared/MobileBottomNav";
 import Footer from "@/components/shared/Footer";
 import ThreeDBackground from "@/components/shared/ThreeDBackground";
 
@@ -85,10 +86,11 @@ export default function RootLayout({
         <Providers>
           <ThreeDBackground />
           <Navbar />
-          <main className="flex-grow flex flex-col relative z-10">
+          <main className="flex-grow flex flex-col relative z-10 pb-20 lg:pb-0">
             {children}
           </main>
           <Footer />
+          <MobileBottomNav />
         </Providers>
       </body>
     </html>

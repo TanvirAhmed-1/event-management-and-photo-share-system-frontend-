@@ -35,6 +35,8 @@ export default function Dashboard() {
   const [deleteEvent] = useDeleteEventMutation();
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [wizardMode, setWizardMode] = useState<"PACKAGE" | "CUSTOM">("PACKAGE");
+  const [editingEvent, setEditingEvent] = useState<any | null>(null);
 
   const dashboardData = dashboardResponse?.data || {
     profile: { name: "Organizer" },
@@ -108,11 +110,27 @@ export default function Dashboard() {
           </Link>
 
           <button
-            onClick={() => setSheetOpen(true)}
+            onClick={() => {
+              setEditingEvent(null);
+              setWizardMode("CUSTOM");
+              setSheetOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-purple-50 border border-purple-200 text-[#7C3AED] text-xs sm:text-sm font-bold shadow-xs transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Build Custom Package</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setEditingEvent(null);
+              setWizardMode("PACKAGE");
+              setSheetOpen(true);
+            }}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#7C3AED]/20 transition-all hover:scale-105 active:scale-95"
           >
             <Plus className="w-4 h-4" />
-            <span>Create New Event</span>
+            <span>Book Event Package</span>
           </button>
         </div>
       </div>
@@ -276,6 +294,10 @@ export default function Dashboard() {
                 key={ev.id}
                 event={ev}
                 onDelete={handleDeleteEvent}
+                onEdit={(item) => {
+                  setEditingEvent(item);
+                  setSheetOpen(true);
+                }}
               />
             ))}
           </div>
@@ -284,7 +306,12 @@ export default function Dashboard() {
 
       <CreateEventSheet
         open={sheetOpen}
-        onOpenChange={setSheetOpen}
+        onOpenChange={(open) => {
+          setSheetOpen(open);
+          if (!open) setEditingEvent(null);
+        }}
+        initialMode={wizardMode}
+        editingEvent={editingEvent}
         onCreated={() => {
           refetchEvents();
           refetchDashboard();

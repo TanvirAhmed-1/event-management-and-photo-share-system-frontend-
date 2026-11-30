@@ -1,221 +1,491 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
-import { useGetAllPackagesQuery } from "@/redux/features/package/packageApi";
-import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
-import { Check, Sparkles, ArrowRight, HardDrive, Users, Crown } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useGetAllEventPackagesQuery } from "@/redux/features/eventPackage/eventPackageApi";
+import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
+import {
+  Check,
+  Sparkles,
+  ArrowRight,
+  Users,
+  Crown,
+  Sliders,
+  Wrench,
+  Utensils,
+  Heart,
+  Cake,
+  Briefcase,
+  Gem,
+  Star,
+  Layers,
+  Calculator,
+} from "lucide-react";
+import CreateEventSheet from "@/components/shared/CreateEventSheet";
 
 export default function PackagesPage() {
-  const { data: storagePackagesRes, isLoading: plansLoading } = useGetAllPackagesQuery(undefined);
-  const { data: eventTypesRes, isLoading: typesLoading } = useGetAllEventTypesQuery();
+  const router = useRouter();
+  const { data: eventPackagesRes, isLoading: pkgsLoading } =
+    useGetAllEventPackagesQuery();
+  const { data: eventTypesRes } = useGetAllEventTypesQuery();
 
-  const storagePlans = storagePackagesRes?.data || [];
-  const eventTypes = eventTypesRes?.data || [];
+  const eventPackages = useMemo(
+    () => eventPackagesRes?.data || [],
+    [eventPackagesRes]
+  );
+  const eventTypes = useMemo(() => eventTypesRes?.data || [], [eventTypesRes]);
+
+  const [selectedTypeSlug, setSelectedTypeSlug] = useState("all");
+  const [calculatorGuests, setCalculatorGuests] = useState<number>(200);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardMode, setWizardMode] = useState<"PACKAGE" | "CUSTOM">("PACKAGE");
+  const [wizardPackageId, setWizardPackageId] = useState<string | undefined>(
+    undefined
+  );
+  const [wizardEventTypeSlug, setWizardEventTypeSlug] = useState<
+    string | undefined
+  >(undefined);
+
+  const getEventIcon = (slug: string) => {
+    switch (slug) {
+      case "wedding":
+        return Heart;
+      case "birthday":
+        return Cake;
+      case "get-together":
+        return Users;
+      case "corporate-event":
+        return Briefcase;
+      case "engagement":
+        return Gem;
+      case "anniversary":
+        return Star;
+      default:
+        return Sparkles;
+    }
+  };
+
+  const filteredPackages = useMemo(() => {
+    if (selectedTypeSlug === "all") return eventPackages;
+    return eventPackages.filter(
+      (pkg: any) => pkg.eventType?.slug === selectedTypeSlug
+    );
+  }, [eventPackages, selectedTypeSlug]);
+
+  // Group filtered packages by EventType category
+  const groupedPackages = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        slug: string;
+        description: string;
+        displayOrder: number;
+        items: any[];
+      }
+    >();
+
+    for (const pkg of filteredPackages) {
+      const slug = pkg.eventType?.slug || "general";
+      const name = pkg.eventType?.name || "Celebration";
+      const id = pkg.eventType?.id || "general";
+      const etMatch = eventTypes.find((et: any) => et.slug === slug);
+      const order = etMatch?.displayOrder ?? 99;
+      const desc =
+        etMatch?.description ||
+        `All-inclusive ${name.toLowerCase()} packages with verified stage, media, and catering.`;
+
+      if (!map.has(slug)) {
+        map.set(slug, {
+          id,
+          name,
+          slug,
+          description: desc,
+          displayOrder: order,
+          items: [],
+        });
+      }
+      map.get(slug)!.items.push(pkg);
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.displayOrder - b.displayOrder);
+  }, [filteredPackages, eventTypes]);
+
+  const openBookPackage = (pkgId: string, typeSlug?: string) => {
+    setWizardMode("PACKAGE");
+    setWizardPackageId(pkgId);
+    setWizardEventTypeSlug(typeSlug);
+    setWizardOpen(true);
+  };
+
+  const openCustomBuilder = (typeSlug?: string) => {
+    setWizardMode("CUSTOM");
+    setWizardPackageId(undefined);
+    setWizardEventTypeSlug(
+      typeSlug || (selectedTypeSlug !== "all" ? selectedTypeSlug : undefined)
+    );
+    setWizardOpen(true);
+  };
 
   return (
     <div className="w-full py-10 lg:py-16 bg-[#F8FAFC] min-h-[80vh]">
-      <div className="mx-auto max-w-[1340px] px-4 sm:px-6 lg:px-8 space-y-16">
-        {/* Section 1: Live Event Categories & Curated Packages */}
-        <div>
-          <div className="text-center max-w-2xl mx-auto mb-10 motion-preset-slide-up-sm motion-preset-fade motion-duration-500">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-bold border border-purple-200 mb-3">
+      <div className="mx-auto max-w-[1340px] px-4 sm:px-6 lg:px-8 space-y-12">
+        {/* Section 1: Header & Custom Package Builder CTA */}
+        <div className="space-y-6">
+          <div className="text-center max-w-3xl mx-auto">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-bold border border-purple-200 mb-3">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Dynamic Event Workspaces</span>
+              <span>Category-Wise Event Packages &amp; Custom Builder</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-[#172554] tracking-tight">
-              Curated Celebration Packages
+              Category-Based Celebration Packages
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-2">
-              Build your custom wedding, birthday, or corporate event package with transparent BDT pricing and AI photo delivery.
+              Browse curated packages grouped by Event Category (Wedding, Birthday, Get Together, Corporate, Engagement &amp; Anniversary) or custom-build your own package from individual services.
             </p>
           </div>
 
-          {typesLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs motion-preset-fade motion-loop-pulse"
-                >
-                  <div className="w-full h-44 bg-slate-200 animate-pulse" />
-                  <div className="p-6 space-y-3">
-                    <div className="w-1/2 h-5 bg-slate-200 rounded animate-pulse" />
-                    <div className="w-full h-3 bg-slate-100 rounded animate-pulse" />
-                    <div className="w-3/4 h-3 bg-slate-100 rounded animate-pulse" />
-                    <div className="pt-4">
-                      <div className="w-full h-10 bg-slate-200 rounded-xl animate-pulse" />
-                    </div>
-                  </div>
-                </div>
-              ))}
+          {/* Custom Package Builder Banner */}
+          <div className="rounded-3xl bg-gradient-to-r from-[#172554] via-[#1e1b4b] to-[#4c1d95] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xl">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[#F5B942] text-[11px] font-extrabold">
+                <Sliders className="w-3.5 h-3.5" />
+                <span>100% Flexible Custom Event Builder</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold">
+                Want to Choose Your Own Services &amp; Catering Menu?
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                Select your Event Type and hand-pick Stage Decor, Photography, 4K Drone
+                Cinematography, Fairy &amp; DMX Lighting, AI Photo Storage, and per-plate
+                Catering Dishes with live BDT pricing.
+              </p>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {eventTypes.map((et: any, idx: number) => {
-                const img =
-                  et.imageUrl ||
-                  et.coverImage ||
-                  "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=800&auto=format&fit=crop";
-                const isFeatured = idx === 0;
 
+            <button
+              type="button"
+              onClick={() => openCustomBuilder()}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#F5B942] hover:bg-[#eab308] text-[#172554] text-xs sm:text-sm font-extrabold shadow-lg transition shrink-0"
+            >
+              <Sliders className="w-4 h-4" />
+              <span>Build Custom Package</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Category Filter Tabs + Guest Budget Calculator Bar */}
+          <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setSelectedTypeSlug("all")}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition whitespace-nowrap ${
+                  selectedTypeSlug === "all"
+                    ? "bg-[#172554] text-white shadow-sm"
+                    : "bg-slate-50 border border-slate-200 text-slate-700 hover:bg-purple-50 hover:text-[#7C3AED]"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>All Categories ({eventPackages.length})</span>
+              </button>
+              {eventTypes.map((et: any) => {
+                const Icon = getEventIcon(et.slug);
+                const count = eventPackages.filter(
+                  (p: any) => p.eventType?.slug === et.slug
+                ).length;
+                const isActive = selectedTypeSlug === et.slug;
                 return (
-                  <div
+                  <button
                     key={et.id}
-                    className={`group flex flex-col justify-between bg-white rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 motion-preset-slide-up-sm motion-preset-fade ${
-                      isFeatured
-                        ? "ring-2 ring-[#7C3AED] shadow-xl shadow-[#7C3AED]/10 border border-purple-200"
-                        : "border border-slate-200/80 shadow-xs hover:shadow-xl"
+                    type="button"
+                    onClick={() => setSelectedTypeSlug(et.slug)}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap ${
+                      isActive
+                        ? "bg-[#7C3AED] text-white shadow-sm shadow-[#7C3AED]/20"
+                        : "bg-slate-50 border border-slate-200 text-slate-700 hover:bg-purple-50 hover:text-[#7C3AED]"
                     }`}
-                    style={{ animationDelay: `${idx * 70}ms` }}
                   >
-                    <div>
-                      <div className="relative w-full h-44 bg-slate-100 overflow-hidden">
-                        <Image
-                          src={img}
-                          alt={et.name}
-                          fill
-                          className="object-cover group-hover:scale-105 transition-transform duration-500"
-                          sizes="(max-width: 768px) 100vw, 400px"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                        {isFeatured && (
-                          <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shadow-md">
-                            <Crown className="w-3 h-3" />
-                            <span>Most Popular</span>
-                          </span>
-                        )}
-                        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#172554] text-[10px] font-bold">
-                          <Users className="w-3 h-3 text-[#7C3AED]" />
-                          <span>
-                            {et.minGuests || 20} – {et.maxGuests || 500} Guests
-                          </span>
-                        </span>
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{et.name}</span>
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                        isActive
+                          ? "bg-white/20 text-white"
+                          : "bg-white text-slate-600"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Interactive Guest Count Budget Calculator */}
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[#172554]">
+                <Calculator className="w-4 h-4 text-[#7C3AED]" />
+                <span>Live Package Price Estimator for Guest Count:</span>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {[60, 100, 150, 200, 300, 450, 600, 1000].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setCalculatorGuests(g)}
+                    className={`px-3 py-1 rounded-xl text-xs font-extrabold transition ${
+                      calculatorGuests === g
+                        ? "bg-[#7C3AED] text-white shadow-2xs"
+                        : "bg-slate-100 text-slate-700 hover:bg-purple-50 hover:text-[#7C3AED]"
+                    }`}
+                  >
+                    {g} Guests
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 2: Category-Wise Event Packages Sections */}
+        {pkgsLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs"
+              >
+                <div className="w-full h-48 bg-slate-200 animate-pulse" />
+                <div className="p-6 space-y-3">
+                  <div className="w-2/3 h-5 bg-slate-200 rounded animate-pulse" />
+                  <div className="w-full h-3 bg-slate-100 rounded animate-pulse" />
+                  <div className="w-full h-10 bg-slate-200 rounded-xl animate-pulse mt-4" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-14">
+            {groupedPackages.map((group) => {
+              const GroupIcon = getEventIcon(group.slug);
+              return (
+                <div key={group.slug} className="space-y-5">
+                  {/* Category Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-200">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl bg-purple-100 border border-purple-200 text-[#7C3AED] flex items-center justify-center shadow-2xs">
+                        <GroupIcon className="w-5 h-5" />
                       </div>
-
-                      <div className="p-6">
-                        <h3 className="text-xl font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors">
-                          {et.name} Package
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                          {et.description || "All-inclusive dynamic celebration planner with verified vendors."}
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <h2 className="text-xl sm:text-2xl font-extrabold text-[#172554]">
+                            {group.name} Packages
+                          </h2>
+                          <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] border border-purple-200 text-xs font-extrabold">
+                            {group.items.length} Packages
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {group.description}
                         </p>
-
-                        <ul className="mt-5 space-y-2 text-xs text-slate-600">
-                          <li className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-                            <span>{et._count?.services || 3}+ Verified Service Categories</span>
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-                            <span>{et._count?.foods || 3}+ Customizable Catering Dishes</span>
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-                            <span>Instant AI Facial Recognition Photo Share</span>
-                          </li>
-                        </ul>
                       </div>
                     </div>
 
-                    <div className="px-6 pb-6 pt-4 border-t border-slate-100 flex items-center gap-2">
-                      <Link
-                        href={`/dashboard?type=${et.slug}`}
-                        className="w-full py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5"
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openCustomBuilder(group.slug)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-purple-200 hover:border-[#7C3AED] text-xs font-extrabold text-[#7C3AED] transition"
                       >
-                        <span>Customize &amp; Book</span>
+                        <Sliders className="w-3.5 h-3.5" />
+                        <span>Custom {group.name}</span>
+                      </button>
+
+                      <Link
+                        href={`/events/${group.slug}`}
+                        className="inline-flex items-center gap-1 text-xs font-extrabold text-[#172554] hover:text-[#7C3AED]"
+                      >
+                        <span>Explore {group.name} Hub</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
 
-        {/* Section 2: AI Photo Share Storage Plans */}
-        <div id="storage" className="pt-10 border-t border-slate-200/80">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200 mb-3">
-              <HardDrive className="w-3.5 h-3.5" />
-              <span>AI Face-Match Quotas</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#172554] tracking-tight">
-              AI Photo Delivery Plans
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-2">
-              Cloud storage quotas for photographers and hosts to host high-res event galleries and face scans.
-            </p>
+                  {/* Category Packages Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {group.items.map((pkg: any) => {
+                      const img =
+                        pkg.coverImage ||
+                        pkg.eventType?.imageUrl ||
+                        "/images/categories/wedding.jpg";
+                      const basePrice = Number(pkg.basePrice || 0);
+                      const includedGuests = Number(pkg.includedGuests || 100);
+                      const pricePerPerson = Number(pkg.pricePerPerson || 0);
+                      const extraGuests = Math.max(
+                        0,
+                        calculatorGuests - includedGuests
+                      );
+                      const estimatedTotal =
+                        basePrice + extraGuests * pricePerPerson;
+
+                      return (
+                        <div
+                          key={pkg.id}
+                          className={`group flex flex-col justify-between bg-white rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+                            pkg.badge === "Most Popular" ||
+                            pkg.badge === "3-Day Master Combo"
+                              ? "ring-2 ring-[#7C3AED] shadow-xl shadow-[#7C3AED]/10 border border-purple-200"
+                              : "border border-slate-200/85 shadow-xs hover:shadow-xl"
+                          }`}
+                        >
+                          <div>
+                            <div className="relative w-full h-48 bg-slate-100 overflow-hidden">
+                              <Image
+                                src={img}
+                                alt={pkg.name}
+                                fill
+                                className="object-cover group-hover:scale-105 transition-transform duration-500"
+                                sizes="(max-width: 768px) 100vw, 400px"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+
+                              <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#7C3AED] text-[10px] font-extrabold shadow-sm">
+                                {pkg.eventType?.name || "Event"}
+                              </span>
+
+                              {pkg.badge && (
+                                <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shadow-md">
+                                  <Crown className="w-3 h-3" />
+                                  <span>{pkg.badge}</span>
+                                </span>
+                              )}
+
+                              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/70 text-white text-[10px] font-bold backdrop-blur-xs">
+                                <Users className="w-3 h-3 text-[#F5B942]" />
+                                <span>{includedGuests} Guests Included</span>
+                              </span>
+                            </div>
+
+                            <div className="p-5 space-y-3.5">
+                              <div>
+                                <h3 className="text-lg font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors">
+                                  {pkg.name}
+                                </h3>
+                                {pkg.subtitle && (
+                                  <p className="text-xs font-semibold text-[#7C3AED] mt-0.5 line-clamp-1">
+                                    {pkg.subtitle}
+                                  </p>
+                                )}
+                                {pkg.description && (
+                                  <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                                    {pkg.description}
+                                  </p>
+                                )}
+                              </div>
+
+                              {/* Base Price + Live Guest Estimate */}
+                              <div className="p-3 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-2">
+                                <div className="flex items-baseline justify-between">
+                                  <div>
+                                    <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                                      Base ({includedGuests} Guests)
+                                    </span>
+                                    <span className="text-base font-extrabold text-[#172554]">
+                                      ৳{basePrice.toLocaleString()}
+                                    </span>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="text-[9px] font-bold uppercase text-[#7C3AED] block">
+                                      Est. for {calculatorGuests} Guests
+                                    </span>
+                                    <span className="text-lg font-black text-[#7C3AED]">
+                                      ৳{estimatedTotal.toLocaleString()}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <div className="pt-1.5 border-t border-purple-200/60 flex items-center justify-between text-[10px] font-semibold text-slate-600">
+                                  <span>+৳{pricePerPerson.toLocaleString()}/extra guest</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="inline-flex items-center gap-1 text-[#7C3AED]">
+                                      <Wrench className="w-3 h-3" />
+                                      {pkg.includedServices?.length ||
+                                        pkg.includedServiceIds?.length ||
+                                        0}{" "}
+                                      Services
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 text-amber-700">
+                                      <Utensils className="w-3 h-3" />
+                                      {pkg.includedFoodItems?.length ||
+                                        pkg.includedFoodItemIds?.length ||
+                                        0}{" "}
+                                      Dishes
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <ul className="space-y-1.5 text-xs text-slate-600">
+                                {(pkg.features || []).slice(0, 4).map((feat: string, i: number) => (
+                                  <li key={i} className="flex items-start gap-2">
+                                    <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                                    <span className="line-clamp-1">{feat}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+
+                          <div className="px-5 pb-5 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openCustomBuilder(pkg.eventType?.slug)}
+                              className="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-[#7C3AED] text-slate-700 hover:text-[#7C3AED] text-xs font-bold transition flex items-center justify-center gap-1"
+                            >
+                              <Sliders className="w-3.5 h-3.5" />
+                              <span>Customize</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openBookPackage(pkg.id, pkg.eventType?.slug)
+                              }
+                              className="py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1"
+                            >
+                              <span>Book Package</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-          {plansLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-3xl p-7 border border-slate-200/80 space-y-4 motion-preset-fade motion-loop-pulse"
-                >
-                  <div className="w-24 h-5 bg-slate-200 rounded animate-pulse" />
-                  <div className="w-32 h-8 bg-slate-200 rounded animate-pulse" />
-                  <div className="w-full h-24 bg-slate-100 rounded-xl animate-pulse" />
-                  <div className="w-full h-10 bg-slate-200 rounded-xl animate-pulse" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {storagePlans.map((sp: any) => (
-                <div
-                  key={sp.id}
-                  className="flex flex-col justify-between bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs hover:shadow-lg transition-all"
-                >
-                  <div>
-                    <h3 className="text-lg font-bold text-[#172554]">{sp.name}</h3>
-                    <div className="mt-3 flex items-baseline gap-1">
-                      <span className="text-2xl font-extrabold text-[#172554]">
-                        {Number(sp.price) === 0 ? "Free" : `৳${sp.price}`}
-                      </span>
-                      <span className="text-xs text-slate-400">/ {sp.durationDays} days</span>
-                    </div>
-
-                    <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
-                      <HardDrive className="w-3.5 h-3.5" />
-                      <span>
-                        {sp.storageLimitMB >= 1000
-                          ? `${(sp.storageLimitMB / 1000).toFixed(0)} GB High-Speed Storage`
-                          : `${sp.storageLimitMB} MB Storage`}
-                      </span>
-                    </div>
-
-                    {sp.description && Array.isArray(sp.description) && (
-                      <ul className="mt-6 space-y-2 text-xs text-slate-600">
-                        {sp.description.map((d: string, i: number) => (
-                          <li key={i} className="flex items-center gap-2">
-                            <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                            <span>{d}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div className="mt-8 pt-4 border-t border-slate-100">
-                    <Link
-                      href={`/dashboard/storage`}
-                      className="w-full py-2.5 rounded-xl border border-slate-200 hover:border-[#7C3AED] hover:text-[#7C3AED] text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5"
-                    >
-                      <span>Choose Plan</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
       </div>
+
+      {/* Interactive Dual-Mode Event Booking Wizard */}
+      <CreateEventSheet
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        initialMode={wizardMode}
+        initialPackageId={wizardPackageId}
+        initialEventTypeSlug={wizardEventTypeSlug}
+        onCreated={(eventId) => {
+          if (eventId) {
+            router.push(`/dashboard/events/${eventId}`);
+          } else {
+            router.push("/dashboard");
+          }
+        }}
+      />
     </div>
   );
 }

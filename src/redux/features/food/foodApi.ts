@@ -66,12 +66,23 @@ const foodApi = baseApi.injectEndpoints({
       }),
       providesTags: ["food"],
     }),
-    getFoodByEventType: builder.query<{ success: boolean; data: any[] }, string>({
+    getFoodByEventType: builder.query<{ success: boolean; data: any }, string>({
       query: (eventTypeId) => ({
         url: `/food/assignments/${eventTypeId}`,
         method: "GET",
       }),
       providesTags: ["food"],
+    }),
+    assignFoodToEventType: builder.mutation<
+      { success: boolean; data: any[] },
+      { eventTypeId: string; assignments: Array<{ foodItemId?: string | null; isActive?: boolean; displayOrder?: number }> }
+    >({
+      query: ({ eventTypeId, assignments }) => ({
+        url: `/food/assignments/${eventTypeId}`,
+        method: "PUT",
+        body: { assignments },
+      }),
+      invalidatesTags: ["food", "eventType"],
     }),
     createFoodItem: builder.mutation({
       query: (body) => ({
@@ -111,6 +122,7 @@ export const {
   useCreateFoodCategoryMutation,
   useGetAllFoodItemsQuery,
   useGetFoodByEventTypeQuery,
+  useAssignFoodToEventTypeMutation,
   useCreateFoodItemMutation,
   useUpdateFoodItemMutation,
   useDeleteFoodItemMutation,

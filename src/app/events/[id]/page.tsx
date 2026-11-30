@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,11 +18,47 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useGetEventByIdQuery } from "@/redux/features/event/eventApi";
+import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
+import { EventsExplorer } from "../page";
+
+const KNOWN_CATEGORY_SLUGS = new Set([
+  "wedding",
+  "birthday",
+  "get-together",
+  "corporate-event",
+  "corporate",
+  "engagement",
+  "anniversary",
+]);
 
 export default function PublicEventDetailPage() {
   const { id } = useParams() as { id: string };
-  const { data: eventRes, isLoading, isError } = useGetEventByIdQuery(id);
+  const { data: eventTypesRes } = useGetAllEventTypesQuery();
+  const dynamicSlugs = new Set(
+    (eventTypesRes?.data || []).map((et: any) => et.slug)
+  );
+  const isCategorySlug =
+    KNOWN_CATEGORY_SLUGS.has((id || "").toLowerCase()) ||
+    dynamicSlugs.has(id);
+
+  const { data: eventRes, isLoading, isError } = useGetEventByIdQuery(id, {
+    skip: isCategorySlug,
+  });
   const event = eventRes?.data;
+
+  if (isCategorySlug) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-[70vh] flex items-center justify-center text-xs text-slate-400">
+            Loading category hub...
+          </div>
+        }
+      >
+        <EventsExplorer initialTypeSlug={id.toLowerCase()} />
+      </Suspense>
+    );
+  }
 
   if (isLoading) {
     return (
