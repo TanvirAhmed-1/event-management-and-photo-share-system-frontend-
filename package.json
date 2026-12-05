@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.133",
+    "@ai-sdk/react": "^4.0.196",
     "@radix-ui/react-scroll-area": "^1.4.0",
     "@reduxjs/toolkit": "^2.12.0",
     "@tiptap/extension-image": "^3.34.0",
@@ -17,6 +19,7 @@
     "@tiptap/pm": "^3.34.0",
     "@tiptap/react": "^3.34.0",
     "@tiptap/starter-kit": "^3.34.0",
+    "ai": "^7.1.1",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
@@ -32,7 +35,8 @@
     "react-redux": "^9.3.0",
     "redux-persist": "^6.0.0",
     "tailwind-merge": "^3.6.0",
-    "tailwindcss-motion": "^1.1.1"
+    "tailwindcss-motion": "^1.1.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

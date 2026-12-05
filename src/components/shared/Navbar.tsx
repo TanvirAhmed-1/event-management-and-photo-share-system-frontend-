@@ -522,7 +522,7 @@ export default function Navbar() {
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <SheetContent
           side="right"
-          className="lg:hidden p-0 w-[86vw] sm:max-w-sm flex flex-col overflow-hidden bg-white"
+          className="lg:hidden p-0 w-[72vw] max-w-[270px] sm:max-w-[290px] flex flex-col overflow-hidden bg-white"
         >
           <SheetHeader className="px-5 pt-5 pb-4 border-b border-slate-100 shrink-0">
             <SheetTitle className="flex items-center gap-2">

@@ -204,10 +204,10 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Floating Back to Top Button */}
+      {/* Floating Back to Top Button (Balanced on bottom-left so AI Chat occupies bottom-right) */}
       <button
         onClick={scrollToTop}
-        className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white flex items-center justify-center shadow-lg shadow-[#7C3AED]/30 transition-all hover:scale-110 active:scale-95"
+        className="fixed bottom-20 left-4 lg:bottom-6 lg:left-6 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#172554] hover:bg-[#7C3AED] text-white flex items-center justify-center shadow-lg shadow-[#172554]/25 transition-all hover:scale-110 active:scale-95"
         title="Back to top"
       >
         <ArrowUp className="w-5 h-5" />

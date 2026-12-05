@@ -163,3 +163,16 @@ h1, h2, h3, h4, h5, h6 {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes aiFloatBounce {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-ai-float {
+  animation: aiFloatBounce 3s ease-in-out infinite;
+}

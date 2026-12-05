@@ -5,6 +5,7 @@ import Providers from "@/components/Providers";
 import Navbar from "@/components/shared/Navbar";
 import MobileBottomNav from "@/components/shared/MobileBottomNav";
 import Footer from "@/components/shared/Footer";
+import AIChatWidget from "@/components/AIChatWidget";
 import ThreeDBackground from "@/components/shared/ThreeDBackground";
 
 const inter = Inter({
@@ -91,6 +92,7 @@ export default function RootLayout({
           </main>
           <Footer />
           <MobileBottomNav />
+          <AIChatWidget />
         </Providers>
       </body>
     </html>
