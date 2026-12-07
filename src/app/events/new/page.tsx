@@ -9,6 +9,7 @@ import { useGetAllFoodItemsQuery, useGetAllFoodCategoriesQuery } from "@/redux/f
 import { useCustomCreateEventMutation } from "@/redux/features/event/eventApi";
 import { Sparkles, Check } from "lucide-react";
 import toast from "react-hot-toast";
+import Container from "@/components/shared/Container";
 
 import { EventWizardState } from "@/components/ui/planner/types";
 import EventCostSummary from "@/components/ui/planner/EventCostSummary";
@@ -169,49 +170,71 @@ function EventPlannerContent() {
   ];
 
   return (
-    <div className="w-full py-10 lg:py-14 bg-[#F8FAFC]">
-      <div className="mx-auto max-w-[1340px] px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Header & Stepper */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-200">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-bold border border-purple-200 mb-2">
+    <div className="w-full bg-[#F8FAFC] min-h-[75vh]">
+      {/* Top White Header & Stepper */}
+      <div className="w-full bg-white border-b border-slate-200/80 py-6 lg:py-7">
+        <Container className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-bold border border-purple-200 mb-1">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Dynamic Event Customizer</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#172554] tracking-tight">
               Build Your Own Event
             </h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Choose your city, customize catering &amp; services, and see transparent live BDT pricing.
+            </p>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4">
-            {stepsList.map((st) => {
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            {stepsList.map((st, idx) => {
               const done = step > st.num || !!confirmedInvoice;
               const active = step === st.num && !confirmedInvoice;
+              const locked = !!confirmedInvoice || st.num > step;
               return (
-                <button
-                  key={st.num}
-                  type="button"
-                  disabled={!!confirmedInvoice || st.num > step}
-                  onClick={() => setStep(st.num as 1 | 2 | 3)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                    active
-                      ? "bg-[#7C3AED] text-white shadow-md shadow-[#7C3AED]/20"
-                      : done
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-white text-slate-400 border border-slate-200"
-                  }`}
-                >
-                  <span className="w-5 h-5 rounded-full bg-black/10 flex items-center justify-center text-[10px]">
-                    {done ? <Check className="w-3 h-3" /> : st.num}
-                  </span>
-                  <span className="hidden sm:inline">{st.label}</span>
-                </button>
+                <React.Fragment key={st.num}>
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() => setStep(st.num as 1 | 2 | 3)}
+                    className={`inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+                      active
+                        ? "bg-[#7C3AED] text-white shadow-md shadow-[#7C3AED]/20 cursor-pointer"
+                        : done
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100/70 cursor-pointer"
+                        : "bg-slate-50 text-slate-400 border border-slate-200 cursor-not-allowed"
+                    }`}
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold shrink-0 ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : done
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-200/80 text-slate-500"
+                      }`}
+                    >
+                      {done ? <Check className="w-3 h-3" /> : st.num}
+                    </span>
+                    <span className="hidden sm:inline">{st.label}</span>
+                  </button>
+                  {idx < stepsList.length - 1 && (
+                    <div
+                      className={`hidden sm:block w-5 h-0.5 rounded-full ${
+                        step > st.num || confirmedInvoice ? "bg-emerald-300" : "bg-slate-200"
+                      }`}
+                    />
+                  )}
+                </React.Fragment>
               );
             })}
           </div>
-        </div>
+        </Container>
+      </div>
 
-        {/* Main 2-Column Layout: Wizard on Left (8 cols) + Sticky Summary on Right (4 cols) */}
+      {/* Main 2-Column Workspace */}
+      <Container className="py-8 lg:py-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8">
             {step === 1 && (
@@ -253,7 +276,7 @@ function EventPlannerContent() {
             <EventCostSummary state={state} />
           </div>
         </div>
-      </div>
+      </Container>
     </div>
   );
 }

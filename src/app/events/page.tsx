@@ -378,6 +378,10 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
 
   const activeCategoryName =
     activeCategoryObj?.name || (selectedType === "all" ? "All Celebration" : "Wedding");
+  const totalServiceTiers = allServices.reduce(
+    (sum: number, s: any) => sum + (Array.isArray(s.packages) ? s.packages.length : 0),
+    0
+  );
 
   return (
     <div className="w-full bg-[#F8FAFC] min-h-[85vh] pb-16">
@@ -416,11 +420,6 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{heroContent.badge}</span>
                 </div>
-                {selectedType !== "all" && (
-                  <span className="px-2.5 py-1 rounded-full bg-purple-500/30 border border-purple-300/30 text-purple-100 text-[10px] font-mono font-bold">
-                    slug: /events/{selectedType}
-                  </span>
-                )}
               </div>
 
               <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-tight text-white">
@@ -439,7 +438,10 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-bold text-white">
                   <Wrench className="w-3.5 h-3.5 text-[#F5B942]" />
-                  <span>{allServices.length} Services (69 Price Tiers)</span>
+                  <span>
+                    {allServices.length} Services
+                    {totalServiceTiers > 0 ? ` (${totalServiceTiers} Price Tiers)` : ""}
+                  </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-bold text-white">
                   <Utensils className="w-3.5 h-3.5 text-[#F5B942]" />
@@ -465,7 +467,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                     selectedType !== "all" ? selectedType : "wedding"
                   )
                 }
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-purple-50 text-[#172554] text-xs sm:text-sm font-extrabold shadow-xl transition"
+                className="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl bg-white hover:bg-purple-50 text-[#172554] text-xs sm:text-sm font-extrabold shadow-xl transition cursor-pointer whitespace-nowrap"
               >
                 <Sliders className="w-4 h-4 text-[#7C3AED]" />
                 <span>Build Custom {activeCategoryName} Package</span>
@@ -480,7 +482,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                       filteredPackages[0].eventType?.slug
                     )
                   }
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-xl shadow-[#7C3AED]/30 transition"
+                  className="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-xl shadow-[#7C3AED]/30 transition cursor-pointer whitespace-nowrap"
                 >
                   <span>Book Ready Package</span>
                   <ArrowRight className="w-4 h-4" />
@@ -490,7 +492,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
           </div>
 
           {/* Search & Dynamic City Filter Bar */}
-          <div className="w-full max-w-[760px] p-2 rounded-2xl bg-white/95 backdrop-blur-xl shadow-2xl border border-white/40 flex flex-col sm:flex-row items-center gap-2">
+          <div className="w-full max-w-[780px] p-2 rounded-2xl bg-white/95 backdrop-blur-xl shadow-2xl border border-white/40 flex flex-col sm:flex-row items-center gap-2">
             <div className="relative flex-1 w-full">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
@@ -498,13 +500,13 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search wedding packages, Holud, Walima, Kacchi, lighting, venue..."
-                className="pl-10 pr-4 h-9 text-xs rounded-xl bg-slate-50 border-slate-200 text-slate-800"
+                className="pl-10 pr-4 h-11 text-sm rounded-xl bg-slate-50 border-slate-200 text-slate-800"
               />
             </div>
 
-            <div className="w-full sm:w-44 shrink-0">
+            <div className="w-full sm:w-48 shrink-0">
               <Select value={selectedCity} onValueChange={setSelectedCity}>
-                <SelectTrigger className="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold text-[#172554]">
+                <SelectTrigger className="h-11 rounded-xl bg-slate-50 border-slate-200 text-sm font-bold text-[#172554]">
                   <SelectValue placeholder="All Cities" />
                 </SelectTrigger>
                 <SelectContent>
@@ -519,13 +521,13 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
             </div>
 
             {selectedDate && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-200 text-xs font-bold text-[#7C3AED] shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-xs font-bold text-[#7C3AED] shrink-0">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{selectedDate}</span>
                 <button
                   type="button"
                   onClick={() => setSelectedDate("")}
-                  className="hover:text-rose-600 ml-1"
+                  className="hover:text-rose-600 ml-1 cursor-pointer"
                 >
                   ✕
                 </button>
@@ -538,7 +540,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
             <button
               type="button"
               onClick={() => handleSelectCategory("all")}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap ${
+              className={`min-h-[38px] px-4 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                 selectedType === "all"
                   ? "bg-white text-[#17123B] shadow-md"
                   : "bg-white/12 text-white/90 hover:bg-white/20 border border-white/20"
@@ -551,7 +553,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                 key={et.id}
                 type="button"
                 onClick={() => handleSelectCategory(et.slug)}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap ${
+                className={`min-h-[38px] px-4 rounded-full text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                   selectedType === et.slug
                     ? "bg-white text-[#17123B] shadow-md"
                     : "bg-white/12 text-white/90 hover:bg-white/20 border border-white/20"
@@ -661,14 +663,14 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
             </div>
 
             {packagesLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[1, 2, 3].map((i) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {[1, 2, 3, 4].map((i) => (
                   <div
                     key={i}
-                    className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs"
+                    className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
                   >
-                    <div className="w-full h-48 bg-slate-200 animate-pulse" />
-                    <div className="p-6 space-y-3">
+                    <div className="w-full aspect-[16/10] bg-slate-200 animate-pulse" />
+                    <div className="p-4 space-y-3">
                       <div className="w-2/3 h-5 bg-slate-200 rounded animate-pulse" />
                       <div className="w-full h-3 bg-slate-100 rounded animate-pulse" />
                       <div className="w-full h-10 bg-slate-200 rounded-xl animate-pulse mt-4" />
@@ -691,7 +693,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {filteredPackages.map((pkg: any) => {
                   const img =
                     pkg.coverImage ||
@@ -710,7 +712,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                   return (
                     <div
                       key={pkg.id}
-                      className={`group flex flex-col justify-between bg-white rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+                      className={`group flex flex-col justify-between bg-white rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
                         pkg.badge === "Most Popular" ||
                         pkg.badge === "3-Day Master Combo"
                           ? "ring-2 ring-[#7C3AED] shadow-xl shadow-[#7C3AED]/10 border border-purple-200"
@@ -718,81 +720,78 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                       }`}
                     >
                       <div>
-                        <div className="relative w-full h-48 bg-slate-100 overflow-hidden">
+                        <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
                           <Image
                             src={img}
                             alt={pkg.name}
                             fill
-                            className="object-cover group-hover:scale-105 transition-transform duration-500"
-                            sizes="(max-width: 768px) 100vw, 420px"
+                            className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
-                          <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#7C3AED] text-[10px] font-extrabold shadow-xs">
+                          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 text-[#7C3AED] text-[10px] font-extrabold shadow-xs">
                             {pkg.eventType?.name || "Wedding"}
                           </span>
 
                           {pkg.badge && (
-                            <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shadow-md">
-                              <Crown className="w-3 h-3" />
-                              <span>{pkg.badge}</span>
+                            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 max-w-[54%] px-2 py-0.5 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shadow-md">
+                              <Crown className="w-3 h-3 shrink-0" />
+                              <span className="truncate">{pkg.badge}</span>
                             </span>
                           )}
 
-                          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md text-white text-[10px] font-bold">
+                          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-white text-[10px] font-bold">
                               <Users className="w-3 h-3 text-[#F5B942]" />
                               <span>{includedGuests} Guests Included</span>
-                            </span>
-                            <span className="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-md text-white text-[9px] font-mono">
-                              {pkg.slug}
                             </span>
                           </div>
                         </div>
 
-                        <div className="p-5 space-y-4">
+                        <div className="p-4 space-y-3">
                           <div>
-                            <h3 className="text-lg font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors">
+                            <h3 className="text-base font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors line-clamp-1">
                               {pkg.name}
                             </h3>
                             {pkg.subtitle && (
-                              <p className="text-xs font-semibold text-[#7C3AED] mt-0.5">
+                              <p className="text-xs font-semibold text-[#7C3AED] mt-0.5 line-clamp-1">
                                 {pkg.subtitle}
                               </p>
                             )}
                             {pkg.description && (
-                              <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
+                              <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
                                 {pkg.description}
                               </p>
                             )}
                           </div>
 
                           {/* Base Price + Dynamic Guest Calculator Box */}
-                          <div className="p-3.5 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-2">
-                            <div className="flex items-baseline justify-between">
+                          <div className="p-2.5 rounded-xl bg-purple-50/70 border border-purple-100 space-y-1.5">
+                            <div className="flex items-baseline justify-between gap-2">
                               <div>
-                                <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                                  Package Base ({includedGuests} Guests)
+                                <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                                  Base ({includedGuests} Guests)
                                 </span>
-                                <span className="text-lg font-black text-[#172554]">
+                                <span className="text-sm font-black text-[#172554]">
                                   ৳{basePrice.toLocaleString()}
                                 </span>
                               </div>
                               <div className="text-right">
-                                <span className="text-[10px] font-bold uppercase text-[#7C3AED] block">
-                                  Est. for {calculatorGuests} Guests
+                                <span className="text-[9px] font-bold uppercase text-[#7C3AED] block">
+                                  Est. ({calculatorGuests} Guests)
                                 </span>
-                                <span className="text-xl font-black text-[#7C3AED]">
+                                <span className="text-base font-black text-[#7C3AED]">
                                   ৳{estimatedForGuests.toLocaleString()}
                                 </span>
                               </div>
                             </div>
 
-                            <div className="pt-2 border-t border-purple-200/60 flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                            <div className="pt-1.5 border-t border-purple-200/60 flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold text-slate-600">
                               <span>
-                                Extra Guest: +৳{pricePerPerson.toLocaleString()}/person
+                                +৳{pricePerPerson.toLocaleString()}/extra
                               </span>
-                              <div className="flex items-center gap-2.5">
+                              <div className="flex items-center gap-2">
                                 <span className="inline-flex items-center gap-1 text-[#7C3AED]">
                                   <Wrench className="w-3 h-3" />
                                   {pkg.includedServiceIds?.length || 0} Services
@@ -807,12 +806,12 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
 
                           {/* Feature Checkmarks */}
                           <ul className="space-y-1.5 text-xs text-slate-600">
-                            {(pkg.features || []).map((feat: string, i: number) => (
+                            {(pkg.features || []).slice(0, 4).map((feat: string, i: number) => (
                               <li key={i} className="flex items-start gap-2">
                                 <span className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
                                   <Check className="w-2.5 h-2.5 stroke-[3]" />
                                 </span>
-                                <span className="leading-snug text-[11px] font-medium">
+                                <span className="leading-snug text-[11px] font-medium line-clamp-1">
                                   {feat}
                                 </span>
                               </li>
@@ -821,15 +820,15 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                         </div>
                       </div>
 
-                      <div className="p-5 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+                      <div className="p-4 pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() =>
                             openCustomBuilder(pkg.eventType?.slug || selectedType)
                           }
-                          className="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-[#7C3AED] text-slate-700 hover:text-[#7C3AED] text-xs font-extrabold transition flex items-center justify-center gap-1.5"
+                          className="py-2 px-2.5 rounded-xl border border-slate-200 hover:border-[#7C3AED] text-slate-700 hover:text-[#7C3AED] text-[11px] font-extrabold transition flex items-center justify-center gap-1 whitespace-nowrap"
                         >
-                          <Sliders className="w-3.5 h-3.5" />
+                          <Sliders className="w-3 h-3 shrink-0" />
                           <span>Customize</span>
                         </button>
 
@@ -838,10 +837,10 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                           onClick={() =>
                             openBookPackage(pkg.id, pkg.eventType?.slug)
                           }
-                          className="py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-extrabold transition shadow-sm flex items-center justify-center gap-1.5"
+                          className="py-2 px-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[11px] font-extrabold transition shadow-sm flex items-center justify-center gap-1 whitespace-nowrap"
                         >
-                          <span>Book Package</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          <span>Book Now</span>
+                          <ArrowRight className="w-3 h-3 shrink-0" />
                         </button>
                       </div>
                     </div>

@@ -199,7 +199,7 @@ export default function CuratedPackages() {
                 key={i}
                 className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
               >
-                <div className="w-full h-36 bg-slate-200 animate-pulse" />
+                <div className="w-full aspect-[16/10] bg-slate-200 animate-pulse" />
                 <div className="p-5 space-y-2.5">
                   <div className="w-1/2 h-4 bg-slate-200 rounded animate-pulse" />
                   <div className="w-full h-3 bg-slate-100 rounded animate-pulse" />
@@ -236,7 +236,7 @@ export default function CuratedPackages() {
                     </Link>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     {group.items.map((pkg: any) => {
                       const img =
                         pkg.coverImage ||
@@ -254,24 +254,24 @@ export default function CuratedPackages() {
                           }`}
                         >
                           <div>
-                            <div className="relative w-full h-40 bg-slate-100 overflow-hidden">
+                            <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
                               <Image
                                 src={img}
                                 alt={pkg.name}
                                 fill
-                                className="object-cover group-hover:scale-105 transition-transform duration-500"
-                                sizes="(max-width: 768px) 100vw, 400px"
+                                className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
 
-                              <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/95 text-[#7C3AED] text-[10px] font-extrabold">
+                              <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 text-[#7C3AED] text-[10px] font-extrabold">
                                 {pkg.eventType?.name || "Event"}
                               </span>
 
                               {pkg.badge && (
-                                <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shadow-md">
-                                  <Crown className="w-3 h-3" />
-                                  <span>{pkg.badge}</span>
+                                <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 max-w-[54%] px-2 py-0.5 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shadow-md">
+                                  <Crown className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">{pkg.badge}</span>
                                 </span>
                               )}
 

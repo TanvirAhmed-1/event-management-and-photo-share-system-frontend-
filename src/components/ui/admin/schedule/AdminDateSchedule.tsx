@@ -37,7 +37,7 @@ export default function AdminDateSchedule() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/admin/accounting"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] text-white text-xs font-extrabold shadow-md shadow-[#7C3AED]/20 transition"
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-extrabold shadow-sm shadow-[#7C3AED]/20 transition whitespace-nowrap"
           >
             <Wallet className="w-4 h-4" />
             <span>Open Accounting &amp; P&amp;L</span>

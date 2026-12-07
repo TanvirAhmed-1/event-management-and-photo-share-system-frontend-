@@ -21,46 +21,50 @@ export default function ScheduleSummaryCards({
   return (
     <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
+        <Card className="border-slate-200/85 border-t-2 border-t-[#7C3AED] shadow-xs">
           <CardContent className="p-5 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-purple-50 border border-purple-200 text-[#7C3AED] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-purple-50 border border-purple-200 text-[#7C3AED] flex items-center justify-center shrink-0">
               <CalendarClock className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-2xl font-black text-[#172554]">{eventsCount}</p>
+              <p className="text-2xl font-black text-[#172554] tabular-nums">{eventsCount}</p>
               <p className="text-xs font-semibold text-slate-500">Scheduled Events</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-slate-200/85 border-t-2 border-t-rose-500 shadow-xs">
           <CardContent className="p-5 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-2xl font-black text-[#172554]">{dateBlocksCount}</p>
+              <p className="text-2xl font-black text-[#172554] tabular-nums">{dateBlocksCount}</p>
               <p className="text-xs font-semibold text-slate-500">Custom Date Rules</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-slate-200/85 border-t-2 border-t-emerald-500 shadow-xs">
           <CardContent className="p-5 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-2xl font-black text-[#172554]">{totalShifts}</p>
+              <p className="text-2xl font-black text-[#172554] tabular-nums">{totalShifts}</p>
               <p className="text-xs font-semibold text-slate-500">Assigned Crew Shifts</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          className={`border-slate-200/85 border-t-2 shadow-xs ${
+            workerConflicts.length > 0 ? "border-t-amber-500" : "border-t-sky-500"
+          }`}
+        >
           <CardContent className="p-5 flex items-center gap-3.5">
             <div
-              className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${
+              className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${
                 workerConflicts.length > 0
                   ? "bg-amber-50 border-amber-200 text-amber-600"
                   : "bg-sky-50 border-sky-200 text-sky-600"
@@ -69,7 +73,7 @@ export default function ScheduleSummaryCards({
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-2xl font-black text-[#172554]">
+              <p className="text-2xl font-black text-[#172554] tabular-nums">
                 {workerConflicts.length}
               </p>
               <p className="text-xs font-semibold text-slate-500">Crew Date Conflicts</p>

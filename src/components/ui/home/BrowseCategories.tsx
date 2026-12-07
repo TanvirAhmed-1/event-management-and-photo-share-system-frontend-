@@ -49,22 +49,22 @@ export default function BrowseCategories() {
   };
 
   return (
-    <section className="w-full py-10 bg-white border-y border-slate-100">
+    <section className="w-full pt-5 lg:pt-6 pb-10 lg:pb-12 bg-white border-b border-slate-100">
       <Container>
         {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#172554] tracking-tight">
               Browse Event Categories
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-slate-600 mt-1">
               Discover curated experiences crafted for every celebration across Bangladesh
             </p>
           </div>
 
           <Link
             href="/events/new"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-50 hover:bg-[#7C3AED] text-[#7C3AED] hover:text-white text-xs sm:text-sm font-bold transition-all group self-start sm:self-auto"
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-purple-50 hover:bg-[#7C3AED] text-[#7C3AED] hover:text-white text-xs sm:text-sm font-bold transition-all group self-start sm:self-auto whitespace-nowrap"
           >
             <span>Build Custom Event</span>
             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -77,7 +77,7 @@ export default function BrowseCategories() {
             {[1, 2, 3, 4, 5, 6].map((idx) => (
               <div
                 key={idx}
-                className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/80 animate-pulse"
+                className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80 animate-pulse"
               />
             ))}
           </div>
@@ -93,22 +93,22 @@ export default function BrowseCategories() {
                 <Link
                   key={cat.id}
                   href={`/events/new?type=${cat.id}`}
-                  className="group relative aspect-[4/5] rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-slate-900"
+                  className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-slate-900"
                 >
                   <Image
                     src={imgUrl}
                     alt={cat.name}
                     fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 200px"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/95 via-[#0F172A]/35 to-black/10 group-hover:from-[#172554]/95 transition-colors duration-300" />
 
                   <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-1.5 z-10">
-                    <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-sm group-hover:rotate-6 transition-transform">
+                    <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-sm">
                       <Icon className="w-4 h-4 text-[#F5B942]" />
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-[9px] font-bold text-white/95 truncate">
+                    <span className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-[10px] font-bold text-white/95 truncate">
                       {countText}
                     </span>
                   </div>
@@ -117,7 +117,7 @@ export default function BrowseCategories() {
                     <h3 className="text-base font-extrabold text-white group-hover:text-[#F5B942] transition-colors leading-tight">
                       {cat.name}
                     </h3>
-                    <p className="text-[11px] text-slate-200/90 mt-1 line-clamp-2 leading-snug">
+                    <p className="text-xs text-slate-200/90 mt-1 line-clamp-2 leading-snug">
                       {cat.description || "Curated services and packages for your celebration."}
                     </p>
                     <div className="mt-2.5 flex items-center gap-1 text-[11px] font-bold text-purple-200 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">

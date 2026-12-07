@@ -7,29 +7,22 @@ import Container from "@/components/shared/Container";
 
 export default function BottomCtaBanner() {
   return (
-    <section className="relative w-full py-4 bg-gradient-to-r from-[#1B1145] via-[#431C8D] to-[#7C3AED] text-white overflow-hidden">
-      {/* Ambient Mesh Glows & Subtle Dot Grid */}
-      <div className="absolute -top-20 right-1/4 w-80 h-80 bg-fuchsia-500/25 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-20 left-1/4 w-80 h-80 bg-[#F5B942]/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:22px_22px] pointer-events-none" />
-
-      <Container className="relative z-10">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+    <section className="w-full py-6 lg:py-7 bg-[#172554] text-white border-t border-white/10">
+      <Container>
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-5">
           {/* Left: Eyebrow + Copy */}
-          <div className="text-center lg:text-left space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/20 text-[10px] font-extrabold uppercase tracking-wider text-purple-100 backdrop-blur-md">
+          <div className="text-center lg:text-left space-y-1.5 max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-extrabold uppercase tracking-wider text-purple-100">
               <Sparkles className="w-3 h-3 text-[#F5B942]" />
               <span>Start in Under 2 Minutes</span>
             </div>
 
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+            <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">
               Ready to Plan Your{" "}
-              <span className="bg-gradient-to-r from-[#FDE68A] via-[#F5B942] to-[#F472B6] bg-clip-text text-transparent">
-                Next Event?
-              </span>
+              <span className="text-[#F5B942]">Next Event?</span>
             </h3>
 
-            <p className="text-xs sm:text-sm text-purple-100/85 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-200 leading-snug">
               Join thousands of happy hosts across Bangladesh and delight every guest with instant AI selfie photo delivery.
             </p>
           </div>
@@ -37,15 +30,15 @@ export default function BottomCtaBanner() {
           {/* Right: Sleek Dual CTAs */}
           <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <Link
-              href="/register"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-purple-50 text-[#1B1145] text-xs sm:text-sm font-extrabold shadow-xl shadow-black/20 transition-all hover:scale-[1.03] active:scale-95 whitespace-nowrap"
+              href="/events/new"
+              className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-[#7C3AED]/30 transition whitespace-nowrap"
             >
-              <span>Start Planning Free</span>
-              <ArrowRight className="w-4 h-4 text-[#7C3AED]" />
+              <span>Start Booking Event</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/guest"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/12 hover:bg-white/20 border border-white/25 text-white text-xs sm:text-sm font-bold backdrop-blur-md transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition whitespace-nowrap"
             >
               <ScanFace className="w-4 h-4 text-[#F5B942]" />
               <span>Find Event Photos</span>

@@ -5,13 +5,10 @@ import Link from "next/link";
 import {
   Check,
   X,
-  Sparkles,
-  Zap,
   ArrowRight,
   ShieldCheck,
   Cpu,
   Clock,
-  HardDrive,
 } from "lucide-react";
 import Container from "@/components/shared/Container";
 
@@ -57,16 +54,15 @@ const COMPARISONS: ComparisonRow[] = [
 
 export default function SeoComparisonMatrix() {
   return (
-    <section className="w-full py-10 bg-[#F8FAFC] border-t border-slate-200/80 relative">
-      <Container className="space-y-12">
+    <section className="w-full py-12 lg:py-16 bg-[#F8FAFC] border-t border-slate-200/80 relative">
+      <Container className="space-y-10">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
-
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#172554] tracking-tight">
             Traditional Planning vs.{" "}
             <span className="text-[#7C3AED]">Eventora AI Platform</span>
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             See why modern Bangladeshi hosts, couples, and corporate organizers
             choose Eventora over fragmented traditional coordinators.
           </p>
@@ -74,40 +70,40 @@ export default function SeoComparisonMatrix() {
 
         {/* 3 Value Pillars */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-purple-50 text-[#7C3AED] flex items-center justify-center">
-              <Cpu className="w-6 h-6" />
+          <div className="p-6 rounded-2xl bg-white border border-slate-200/85 shadow-xs space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-purple-50 text-[#7C3AED] flex items-center justify-center">
+              <Cpu className="w-5 h-5" />
             </div>
             <h3 className="text-base font-extrabold text-[#172554]">
               0.18s Neural Face Engine
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Proprietary 512-dimensional facial vector embeddings recognize faces
               in low-light receptions, bridal makeup, and candid crowd shots.
             </p>
           </div>
 
-          <div className="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center">
-              <Clock className="w-6 h-6" />
+          <div className="p-6 rounded-2xl bg-white border border-slate-200/85 shadow-xs space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+              <Clock className="w-5 h-5" />
             </div>
             <h3 className="text-base font-extrabold text-[#172554]">
               Zero Post-Wedding Stress
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               No more relatives messaging for their photos. Guests scan a venue QR
               code and access high-resolution images instantly.
             </p>
           </div>
 
-          <div className="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <ShieldCheck className="w-6 h-6" />
+          <div className="p-6 rounded-2xl bg-white border border-slate-200/85 shadow-xs space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5" />
             </div>
             <h3 className="text-base font-extrabold text-[#172554]">
               250+ Verified Vendors
             </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Strict quality control across decoration, 4K videography, Shahi
               Kacchi catering, and sound equipment with protected booking escrow.
             </p>
@@ -115,17 +111,17 @@ export default function SeoComparisonMatrix() {
         </div>
 
         {/* Detailed Comparison Table */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/85 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs sm:text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-500 font-bold">
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-600 font-bold">
                   <th className="py-4 px-6 w-1/4">Key Event Capability</th>
-                  <th className="py-4 px-6 w-3/8 text-slate-500">
+                  <th className="py-4 px-6 w-3/8 text-slate-600">
                     Traditional Coordination
                   </th>
-                  <th className="py-4 px-6 w-3/8 bg-purple-50/50 text-[#7C3AED] font-extrabold">
-                    Eventora AI Platform ✨
+                  <th className="py-4 px-6 w-3/8 bg-purple-50/70 border-t-2 border-t-[#7C3AED] text-[#7C3AED] font-extrabold">
+                    Eventora AI Platform
                   </th>
                 </tr>
               </thead>
@@ -139,12 +135,12 @@ export default function SeoComparisonMatrix() {
                       <div className="font-extrabold text-[#172554]">
                         {row.feature}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-medium">
+                      <div className="text-[11px] text-slate-500 font-medium mt-0.5">
                         {row.category}
                       </div>
                     </td>
 
-                    <td className="py-4 px-6 text-slate-500">
+                    <td className="py-4 px-6 text-slate-600">
                       <div className="flex items-start gap-2">
                         <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                         <span className="leading-relaxed">
@@ -153,7 +149,7 @@ export default function SeoComparisonMatrix() {
                       </div>
                     </td>
 
-                    <td className="py-4 px-6 bg-purple-50/30 text-slate-800 font-medium">
+                    <td className="py-4 px-6 bg-purple-50/35 text-slate-800 font-medium">
                       <div className="flex items-start gap-2">
                         <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 stroke-[2.5]" />
                         <span className="leading-relaxed font-semibold text-[#172554]">
@@ -170,27 +166,27 @@ export default function SeoComparisonMatrix() {
           {/* Table Bottom Action Footer */}
           <div className="p-6 bg-slate-50 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="text-xs font-extrabold text-[#172554]">
+              <div className="text-sm font-extrabold text-[#172554]">
                 Ready to elevate your wedding or celebration?
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-xs text-slate-500 mt-0.5">
                 Join 50,000+ happy guests and 1,200+ completed celebrations in Bangladesh.
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/guest"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-700 transition whitespace-nowrap"
               >
                 <span>Try Demo Scanner</span>
               </Link>
               <Link
-                href="/register"
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold shadow-sm shadow-[#7C3AED]/20 transition"
+                href="/events/new"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-bold shadow-sm shadow-[#7C3AED]/20 transition whitespace-nowrap"
               >
-                <span>Start Planning Now</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Start Booking Now</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>

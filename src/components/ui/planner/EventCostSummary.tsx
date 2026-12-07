@@ -18,6 +18,8 @@ export function calculateCosts(state: EventWizardState) {
 
   let photographyCost = 0;
   let addonsCost = 0;
+  let photoCount = 0;
+  let addonsCount = 0;
 
   state.selectedServices.forEach((s) => {
     let line = s.basePrice * s.quantity;
@@ -26,8 +28,10 @@ export function calculateCosts(state: EventWizardState) {
 
     if (s.isPhotography || s.name.toLowerCase().includes("photo") || s.name.toLowerCase().includes("video")) {
       photographyCost += line;
+      photoCount += 1;
     } else {
       addonsCost += line;
+      addonsCount += 1;
     }
   });
 
@@ -36,105 +40,132 @@ export function calculateCosts(state: EventWizardState) {
   const grandTotal = subtotal + vat;
   const advanceAmount = state.payAdvance ? Math.round(grandTotal * 0.2) : 0;
 
-  return { foodCost, photographyCost, addonsCost, subtotal, vat, grandTotal, advanceAmount };
+  return {
+    foodCost,
+    photographyCost,
+    addonsCost,
+    photoCount,
+    addonsCount,
+    subtotal,
+    vat,
+    grandTotal,
+    advanceAmount,
+  };
 }
 
 export default function EventCostSummary({ state }: EventCostSummaryProps) {
-  const { foodCost, photographyCost, addonsCost, subtotal, vat, grandTotal, advanceAmount } =
-    calculateCosts(state);
+  const {
+    foodCost,
+    photographyCost,
+    addonsCost,
+    photoCount,
+    addonsCount,
+    subtotal,
+    vat,
+    grandTotal,
+    advanceAmount,
+  } = calculateCosts(state);
 
   return (
-    <aside className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-lg sticky top-24 space-y-5">
-      <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-purple-50 text-[#7C3AED] flex items-center justify-center">
-            <Receipt className="w-4 h-4" />
+    <aside className="bg-white rounded-2xl border border-slate-200/85 shadow-lg overflow-hidden sticky top-24">
+      {/* Navy Receipt Header */}
+      <div className="bg-[#172554] text-white p-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+            <Receipt className="w-4 h-4 text-[#F5B942]" />
           </div>
-          <div>
-            <h3 className="text-sm font-extrabold text-[#172554]">Live Cost Summary</h3>
-            <p className="text-[11px] text-slate-400">Real-time estimate</p>
+          <div className="min-w-0">
+            <h3 className="text-sm font-extrabold leading-tight">Live Cost Summary</h3>
+            <p className="text-[11px] text-slate-300 mt-0.5">Real-time estimate</p>
           </div>
         </div>
-        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+        <span className="px-2.5 py-1 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shrink-0 max-w-[120px] truncate">
           {state.eventTypeName || "Custom Event"}
         </span>
       </div>
 
-      {/* Quick Metadata */}
-      <div className="space-y-2 text-xs text-slate-600 bg-slate-50 rounded-2xl p-3.5">
-        <div className="flex items-center gap-2">
-          <MapPin className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-          <span className="truncate font-medium">
-            {state.area ? `${state.area}, ${state.city}` : state.city || "Select Location"}
-          </span>
+      {/* Body */}
+      <div className="p-5 space-y-5">
+        {/* Quick Metadata */}
+        <div className="space-y-2 text-xs text-slate-600 bg-slate-50 border border-slate-200/70 rounded-xl p-3.5">
+          <div className="flex items-center gap-2">
+            <MapPin className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+            <span className="truncate font-semibold text-[#172554]">
+              {state.area ? `${state.area}, ${state.city}` : state.city || "Select Location"}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+            <span className="font-medium truncate">
+              {state.eventDate || "Date not selected"} {state.eventTime ? `• ${state.eventTime}` : ""}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Users className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+            <span className="font-bold text-[#172554] tabular-nums">{state.guestCount} Guests</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Calendar className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-          <span className="font-medium">
-            {state.eventDate || "Date not selected"} {state.eventTime ? `• ${state.eventTime}` : ""}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Users className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-          <span className="font-bold text-[#172554]">{state.guestCount} Guests</span>
+
+        {/* Price Breakdown */}
+        <div className="space-y-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-slate-600 font-medium">
+              <Utensils className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>Food &amp; Catering ({state.selectedFoods.length})</span>
+            </span>
+            <span className="font-bold text-[#172554] tabular-nums">৳{foodCost.toLocaleString()}</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-slate-600 font-medium">
+              <Camera className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+              <span>Photography &amp; Media ({photoCount})</span>
+            </span>
+            <span className="font-bold text-[#172554] tabular-nums">৳{photographyCost.toLocaleString()}</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-slate-600 font-medium">
+              <Wrench className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span>Add-on Services ({addonsCount})</span>
+            </span>
+            <span className="font-bold text-[#172554] tabular-nums">৳{addonsCost.toLocaleString()}</span>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-slate-500">
+            <span>Subtotal</span>
+            <span className="font-semibold tabular-nums">৳{subtotal.toLocaleString()}</span>
+          </div>
+
+          <div className="flex items-center justify-between text-slate-500">
+            <span>VAT (5%)</span>
+            <span className="font-semibold tabular-nums">৳{vat.toLocaleString()}</span>
+          </div>
         </div>
       </div>
 
-      {/* Price Breakdown */}
-      <div className="space-y-3 text-xs">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-slate-600 font-medium">
-            <Utensils className="w-3.5 h-3.5 text-emerald-500" />
-            Food & Catering ({state.selectedFoods.length})
-          </span>
-          <span className="font-bold text-[#172554]">৳{foodCost.toLocaleString()}</span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-slate-600 font-medium">
-            <Camera className="w-3.5 h-3.5 text-[#7C3AED]" />
-            Photography & Media
-          </span>
-          <span className="font-bold text-[#172554]">৳{photographyCost.toLocaleString()}</span>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-slate-600 font-medium">
-            <Wrench className="w-3.5 h-3.5 text-amber-500" />
-            Add-on Services ({state.selectedServices.length})
-          </span>
-          <span className="font-bold text-[#172554]">৳{addonsCost.toLocaleString()}</span>
-        </div>
-
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-slate-500">
-          <span>Subtotal</span>
-          <span className="font-semibold">৳{subtotal.toLocaleString()}</span>
-        </div>
-
-        <div className="flex items-center justify-between text-slate-500">
-          <span>VAT (5%)</span>
-          <span className="font-semibold">৳{vat.toLocaleString()}</span>
-        </div>
-      </div>
-
-      {/* Grand Total */}
-      <div className="pt-4 border-t border-slate-200">
-        <div className="flex items-baseline justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+      {/* Grand Total Footer */}
+      <div className="p-5 bg-[#FAF8FF] border-t border-purple-100 space-y-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
             Total Estimated
           </span>
-          <span className="text-2xl font-extrabold text-[#7C3AED]">
+          <span className="text-2xl sm:text-3xl font-black text-[#7C3AED] tabular-nums">
             ৳{grandTotal.toLocaleString()}
           </span>
         </div>
-        {state.payAdvance && grandTotal > 0 && (
-          <div className="mt-2 flex items-center justify-between text-[11px] bg-purple-50 text-[#7C3AED] px-3 py-1.5 rounded-xl font-bold">
+
+        {state.payAdvance && grandTotal > 0 ? (
+          <div className="flex items-center justify-between text-xs bg-white border border-purple-200/80 text-[#7C3AED] px-3.5 py-2 rounded-xl font-bold tabular-nums">
             <span>20% Advance Deposit</span>
             <span>৳{advanceAmount.toLocaleString()}</span>
           </div>
-        )}
+        ) : grandTotal === 0 ? (
+          <p className="text-[11px] text-slate-500 leading-snug">
+            Add dishes or services in Step 2 to see your live itemized total.
+          </p>
+        ) : null}
       </div>
     </aside>
   );
 }
-

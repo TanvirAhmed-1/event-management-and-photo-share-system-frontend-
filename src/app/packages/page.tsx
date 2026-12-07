@@ -166,7 +166,7 @@ export default function PackagesPage() {
 
   return (
     <div className="w-full py-10 lg:py-16 bg-[#F8FAFC] min-h-[80vh]">
-      <div className="mx-auto max-w-[1340px] px-4 sm:px-6 lg:px-8 space-y-12">
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Section 1: Header & Custom Package Builder CTA */}
         <div className="space-y-6">
           <div className="text-center max-w-3xl mx-auto">
@@ -183,9 +183,9 @@ export default function PackagesPage() {
           </div>
 
           {/* Custom Package Builder Banner */}
-          <div className="rounded-3xl bg-gradient-to-r from-[#172554] via-[#1e1b4b] to-[#4c1d95] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xl">
+          <div className="rounded-2xl bg-[#172554] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xl border border-white/10">
             <div className="space-y-1.5 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[#F5B942] text-[11px] font-extrabold">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[#F5B942] text-[11px] font-extrabold">
                 <Sliders className="w-3.5 h-3.5" />
                 <span>100% Flexible Custom Event Builder</span>
               </div>
@@ -202,7 +202,7 @@ export default function PackagesPage() {
             <button
               type="button"
               onClick={() => openCustomBuilder()}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#F5B942] hover:bg-[#eab308] text-[#172554] text-xs sm:text-sm font-extrabold shadow-lg transition shrink-0"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 rounded-xl bg-[#F5B942] hover:bg-[#eab308] text-[#172554] text-xs sm:text-sm font-extrabold shadow-lg transition shrink-0 cursor-pointer whitespace-nowrap"
             >
               <Sliders className="w-4 h-4" />
               <span>Build Custom Package</span>
@@ -211,12 +211,12 @@ export default function PackagesPage() {
           </div>
 
           {/* Category Filter Tabs + Guest Budget Calculator Bar */}
-          <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/85 shadow-xs space-y-4">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               <button
                 type="button"
                 onClick={() => setSelectedTypeSlug("all")}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition whitespace-nowrap ${
+                className={`inline-flex items-center gap-2 min-h-[40px] px-4 rounded-xl text-xs font-extrabold transition whitespace-nowrap cursor-pointer ${
                   selectedTypeSlug === "all"
                     ? "bg-[#172554] text-white shadow-sm"
                     : "bg-slate-50 border border-slate-200 text-slate-700 hover:bg-purple-50 hover:text-[#7C3AED]"
@@ -236,7 +236,7 @@ export default function PackagesPage() {
                     key={et.id}
                     type="button"
                     onClick={() => setSelectedTypeSlug(et.slug)}
-                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap ${
+                    className={`inline-flex items-center gap-2 min-h-[40px] px-4 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                       isActive
                         ? "bg-[#7C3AED] text-white shadow-sm shadow-[#7C3AED]/20"
                         : "bg-slate-50 border border-slate-200 text-slate-700 hover:bg-purple-50 hover:text-[#7C3AED]"
@@ -270,7 +270,7 @@ export default function PackagesPage() {
                     key={g}
                     type="button"
                     onClick={() => setCalculatorGuests(g)}
-                    className={`px-3 py-1 rounded-xl text-xs font-extrabold transition ${
+                    className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold transition cursor-pointer ${
                       calculatorGuests === g
                         ? "bg-[#7C3AED] text-white shadow-2xs"
                         : "bg-slate-100 text-slate-700 hover:bg-purple-50 hover:text-[#7C3AED]"
@@ -286,14 +286,14 @@ export default function PackagesPage() {
 
         {/* Section 2: Category-Wise Event Packages Sections */}
         {pkgsLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <div
                 key={i}
-                className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs"
+                className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
               >
-                <div className="w-full h-48 bg-slate-200 animate-pulse" />
-                <div className="p-6 space-y-3">
+                <div className="w-full aspect-[16/10] bg-slate-200 animate-pulse" />
+                <div className="p-4 space-y-3">
                   <div className="w-2/3 h-5 bg-slate-200 rounded animate-pulse" />
                   <div className="w-full h-3 bg-slate-100 rounded animate-pulse" />
                   <div className="w-full h-10 bg-slate-200 rounded-xl animate-pulse mt-4" />
@@ -349,7 +349,7 @@ export default function PackagesPage() {
                   </div>
 
                   {/* Category Packages Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     {group.items.map((pkg: any) => {
                       const img =
                         pkg.coverImage ||
@@ -368,7 +368,7 @@ export default function PackagesPage() {
                       return (
                         <div
                           key={pkg.id}
-                          className={`group flex flex-col justify-between bg-white rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+                          className={`group flex flex-col justify-between bg-white rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
                             pkg.badge === "Most Popular" ||
                             pkg.badge === "3-Day Master Combo"
                               ? "ring-2 ring-[#7C3AED] shadow-xl shadow-[#7C3AED]/10 border border-purple-200"
@@ -376,36 +376,36 @@ export default function PackagesPage() {
                           }`}
                         >
                           <div>
-                            <div className="relative w-full h-48 bg-slate-100 overflow-hidden">
+                            <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
                               <Image
                                 src={img}
                                 alt={pkg.name}
                                 fill
-                                className="object-cover group-hover:scale-105 transition-transform duration-500"
-                                sizes="(max-width: 768px) 100vw, 400px"
+                                className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
 
-                              <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#7C3AED] text-[10px] font-extrabold shadow-sm">
+                              <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 text-[#7C3AED] text-[10px] font-extrabold shadow-sm">
                                 {pkg.eventType?.name || "Event"}
                               </span>
 
                               {pkg.badge && (
-                                <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shadow-md">
-                                  <Crown className="w-3 h-3" />
-                                  <span>{pkg.badge}</span>
+                                <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 max-w-[54%] px-2 py-0.5 rounded-full bg-[#F5B942] text-[#172554] text-[10px] font-extrabold shadow-md">
+                                  <Crown className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">{pkg.badge}</span>
                                 </span>
                               )}
 
-                              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/70 text-white text-[10px] font-bold backdrop-blur-xs">
+                              <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/70 text-white text-[10px] font-bold backdrop-blur-xs">
                                 <Users className="w-3 h-3 text-[#F5B942]" />
                                 <span>{includedGuests} Guests Included</span>
                               </span>
                             </div>
 
-                            <div className="p-5 space-y-3.5">
+                            <div className="p-4 space-y-3">
                               <div>
-                                <h3 className="text-lg font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors">
+                                <h3 className="text-base font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors line-clamp-1">
                                   {pkg.name}
                                 </h3>
                                 {pkg.subtitle && (
@@ -421,28 +421,28 @@ export default function PackagesPage() {
                               </div>
 
                               {/* Base Price + Live Guest Estimate */}
-                              <div className="p-3 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-2">
-                                <div className="flex items-baseline justify-between">
+                              <div className="p-2.5 rounded-xl bg-purple-50/70 border border-purple-100 space-y-1.5">
+                                <div className="flex items-baseline justify-between gap-2">
                                   <div>
                                     <span className="text-[9px] font-bold uppercase text-slate-400 block">
                                       Base ({includedGuests} Guests)
                                     </span>
-                                    <span className="text-base font-extrabold text-[#172554]">
+                                    <span className="text-sm font-extrabold text-[#172554]">
                                       ৳{basePrice.toLocaleString()}
                                     </span>
                                   </div>
                                   <div className="text-right">
                                     <span className="text-[9px] font-bold uppercase text-[#7C3AED] block">
-                                      Est. for {calculatorGuests} Guests
+                                      Est. ({calculatorGuests} Guests)
                                     </span>
-                                    <span className="text-lg font-black text-[#7C3AED]">
+                                    <span className="text-base font-black text-[#7C3AED]">
                                       ৳{estimatedTotal.toLocaleString()}
                                     </span>
                                   </div>
                                 </div>
 
-                                <div className="pt-1.5 border-t border-purple-200/60 flex items-center justify-between text-[10px] font-semibold text-slate-600">
-                                  <span>+৳{pricePerPerson.toLocaleString()}/extra guest</span>
+                                <div className="pt-1.5 border-t border-purple-200/60 flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold text-slate-600">
+                                  <span>+৳{pricePerPerson.toLocaleString()}/extra</span>
                                   <div className="flex items-center gap-2">
                                     <span className="inline-flex items-center gap-1 text-[#7C3AED]">
                                       <Wrench className="w-3 h-3" />
@@ -473,18 +473,18 @@ export default function PackagesPage() {
                             </div>
                           </div>
 
-                          <div className="px-5 pb-5 pt-3 border-t border-slate-100 space-y-2">
+                          <div className="px-4 pb-4 pt-2.5 border-t border-slate-100 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <button
                                 type="button"
                                 onClick={() => toggleComparePackage(pkg.id)}
-                                className={`flex-1 py-1.5 px-2.5 rounded-lg border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                                className={`flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-bold transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
                                   compareIds.includes(pkg.id)
                                     ? "bg-[#172554] border-[#172554] text-white"
                                     : "bg-slate-50 border-slate-200 text-slate-600 hover:border-[#7C3AED] hover:text-[#7C3AED]"
                                 }`}
                               >
-                                <Scale className="w-3 h-3" />
+                                <Scale className="w-3 h-3 shrink-0" />
                                 <span>
                                   {compareIds.includes(pkg.id) ? "Comparing ✓" : "Compare"}
                                 </span>
@@ -492,9 +492,9 @@ export default function PackagesPage() {
                               <button
                                 type="button"
                                 onClick={() => askAiAboutPackage(pkg, estimatedTotal)}
-                                className="flex-1 py-1.5 px-2.5 rounded-lg border border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-[#6D28D9] text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"
+                                className="flex-1 py-1.5 px-2 rounded-lg border border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-[#6D28D9] text-[11px] font-bold transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                               >
-                                <Sparkles className="w-3 h-3" />
+                                <Sparkles className="w-3 h-3 shrink-0" />
                                 <span>Ask AI</span>
                               </button>
                             </div>
@@ -503,9 +503,9 @@ export default function PackagesPage() {
                               <button
                                 type="button"
                                 onClick={() => openCustomBuilder(pkg.eventType?.slug)}
-                                className="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-[#7C3AED] text-slate-700 hover:text-[#7C3AED] text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer"
+                                className="py-2 px-2.5 rounded-xl border border-slate-200 hover:border-[#7C3AED] text-slate-700 hover:text-[#7C3AED] text-[11px] font-bold transition flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                               >
-                                <Sliders className="w-3.5 h-3.5" />
+                                <Sliders className="w-3 h-3 shrink-0" />
                                 <span>Customize</span>
                               </button>
 
@@ -514,10 +514,10 @@ export default function PackagesPage() {
                                 onClick={() =>
                                   openBookPackage(pkg.id, pkg.eventType?.slug)
                                 }
-                                className="py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+                                className="py-2 px-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[11px] font-bold transition shadow-xs flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
                               >
-                                <span>Book Package</span>
-                                <ArrowRight className="w-3.5 h-3.5" />
+                                <span>Book Now</span>
+                                <ArrowRight className="w-3 h-3 shrink-0" />
                               </button>
                             </div>
                           </div>

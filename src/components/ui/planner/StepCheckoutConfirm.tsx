@@ -9,6 +9,7 @@ import {
   Printer,
   ExternalLink,
   Lock,
+  Check,
 } from "lucide-react";
 import { EventWizardState } from "./types";
 import { calculateCosts } from "./EventCostSummary";
@@ -38,7 +39,7 @@ export default function StepCheckoutConfirm({
   // If booking is confirmed, show Invoice & Unique Booking ID
   if (confirmedInvoice) {
     return (
-      <div className="bg-white rounded-3xl border border-emerald-200 p-6 sm:p-10 shadow-xl space-y-6">
+      <div className="bg-white rounded-2xl border border-emerald-200 p-6 sm:p-10 shadow-xl space-y-6">
         <div className="text-center space-y-3 pb-6 border-b border-slate-100">
           <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
             <CheckCircle2 className="w-9 h-9" />
@@ -49,55 +50,55 @@ export default function StepCheckoutConfirm({
           <h2 className="text-2xl font-extrabold text-[#172554]">
             Event Booking Confirmed!
           </h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
             Your custom event has been saved to our system. Present your Booking ID for support or manage your AI photo gallery from your dashboard.
           </p>
         </div>
 
         {/* Invoice Details */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-slate-50 rounded-2xl p-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm bg-slate-50 rounded-2xl p-5">
           <div>
-            <span className="text-slate-400 font-semibold block">Event Title</span>
+            <span className="text-slate-400 font-semibold block text-xs">Event Title</span>
             <span className="font-bold text-[#172554]">{confirmedInvoice.eventTitle}</span>
           </div>
           <div>
-            <span className="text-slate-400 font-semibold block">Date & Time</span>
+            <span className="text-slate-400 font-semibold block text-xs">Date &amp; Time</span>
             <span className="font-bold text-[#172554]">
               {new Date(confirmedInvoice.eventDate).toLocaleDateString()} • {confirmedInvoice.eventTime}
             </span>
           </div>
           <div>
-            <span className="text-slate-400 font-semibold block">Venue</span>
+            <span className="text-slate-400 font-semibold block text-xs">Venue</span>
             <span className="font-bold text-[#172554]">{confirmedInvoice.venue}</span>
           </div>
           <div>
-            <span className="text-slate-400 font-semibold block">Guest Count</span>
-            <span className="font-bold text-[#172554]">{confirmedInvoice.guestCount} Guests</span>
+            <span className="text-slate-400 font-semibold block text-xs">Guest Count</span>
+            <span className="font-bold text-[#172554] tabular-nums">{confirmedInvoice.guestCount} Guests</span>
           </div>
         </div>
 
-        <div className="space-y-2 text-xs border-t border-slate-100 pt-4">
+        <div className="space-y-2.5 text-xs sm:text-sm border-t border-slate-100 pt-4 tabular-nums">
           <div className="flex justify-between text-slate-600">
-            <span>Services & Photography</span>
+            <span>Services &amp; Photography</span>
             <span className="font-bold">৳{Number(confirmedInvoice.servicesTotal).toLocaleString()}</span>
           </div>
           <div className="flex justify-between text-slate-600">
-            <span>Food & Catering</span>
+            <span>Food &amp; Catering</span>
             <span className="font-bold">৳{Number(confirmedInvoice.foodTotal).toLocaleString()}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>VAT (5%)</span>
             <span className="font-bold">৳{Number(confirmedInvoice.vat).toLocaleString()}</span>
           </div>
-          <div className="flex justify-between text-sm font-extrabold text-[#172554] pt-2 border-t border-slate-100">
+          <div className="flex justify-between text-base font-extrabold text-[#172554] pt-2.5 border-t border-slate-100">
             <span>Total Confirmed</span>
             <span>৳{Number(confirmedInvoice.grandTotal).toLocaleString()}</span>
           </div>
-          <div className="flex justify-between text-xs font-bold text-emerald-600">
+          <div className="flex justify-between text-xs sm:text-sm font-bold text-emerald-600">
             <span>Advance Paid ({confirmedInvoice.paymentMethod})</span>
             <span>৳{Number(confirmedInvoice.advancePaid).toLocaleString()}</span>
           </div>
-          <div className="flex justify-between text-xs font-bold text-amber-700">
+          <div className="flex justify-between text-xs sm:text-sm font-bold text-amber-700">
             <span>Balance Due on Event</span>
             <span>৳{Number(confirmedInvoice.dueAmount).toLocaleString()}</span>
           </div>
@@ -107,14 +108,14 @@ export default function StepCheckoutConfirm({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 min-h-[46px] px-5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>Print Invoice</span>
           </button>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold shadow-md shadow-[#7C3AED]/20"
+            className="inline-flex items-center gap-1.5 min-h-[46px] px-6 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-[#7C3AED]/20 cursor-pointer"
           >
             <span>Go to My Dashboard</span>
             <ExternalLink className="w-4 h-4" />
@@ -127,27 +128,27 @@ export default function StepCheckoutConfirm({
   return (
     <form
       onSubmit={onConfirm}
-      className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-6"
+      className="bg-white rounded-2xl border border-slate-200/85 p-5 sm:p-7 shadow-xs space-y-6"
     >
       <div>
         <h2 className="text-lg font-extrabold text-[#172554] flex items-center gap-2">
           <CreditCard className="w-5 h-5 text-[#7C3AED]" />
-          Checkout & Booking Confirmation
+          <span>Checkout &amp; Booking Confirmation</span>
         </h2>
-        <p className="text-xs text-slate-500 mt-0.5">
+        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
           Provide your contact details and choose a payment method to lock your date.
         </p>
       </div>
 
       {!isLoggedIn && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs text-amber-900 font-semibold">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm text-amber-900 font-semibold">
             <Lock className="w-4 h-4 text-amber-600 shrink-0" />
             <span>Please sign in to save this booking to your account. Your selections are preserved!</span>
           </div>
           <Link
             href="/login"
-            className="px-4 py-2 rounded-xl bg-[#172554] text-white text-xs font-bold whitespace-nowrap text-center"
+            className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl bg-[#172554] text-white text-xs font-bold whitespace-nowrap text-center"
           >
             Sign In Now
           </Link>
@@ -156,48 +157,48 @@ export default function StepCheckoutConfirm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+          <label className="block text-xs font-bold text-[#172554] mb-1.5">Full Name *</label>
           <input
             type="text"
             required
             value={state.customerName}
             onChange={(e) => setState((p) => ({ ...p, customerName: e.target.value }))}
             placeholder="Tanvir Ahmed"
-            className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-[#7C3AED]"
+            className="w-full h-11 text-sm px-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#7C3AED] transition"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1">Phone Number *</label>
+          <label className="block text-xs font-bold text-[#172554] mb-1.5">Phone Number *</label>
           <input
             type="tel"
             required
             value={state.customerPhone}
             onChange={(e) => setState((p) => ({ ...p, customerPhone: e.target.value }))}
             placeholder="017XXXXXXXX"
-            className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-[#7C3AED]"
+            className="w-full h-11 text-sm px-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#7C3AED] transition"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+        <label className="block text-xs font-bold text-[#172554] mb-1.5">Email Address</label>
         <input
           type="email"
           value={state.customerEmail}
           onChange={(e) => setState((p) => ({ ...p, customerEmail: e.target.value }))}
           placeholder="you@example.com"
-          className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-[#7C3AED]"
+          className="w-full h-11 text-sm px-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#7C3AED] transition"
         />
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-slate-600 mb-1">Additional Notes / Special Requests</label>
+        <label className="block text-xs font-bold text-[#172554] mb-1.5">Additional Notes / Special Requests</label>
         <textarea
-          rows={2}
+          rows={3}
           value={state.additionalRequirements}
           onChange={(e) => setState((p) => ({ ...p, additionalRequirements: e.target.value }))}
           placeholder="Stage color theme, dietary notes, or arrival instructions..."
-          className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:border-[#7C3AED]"
+          className="w-full text-sm p-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#7C3AED] transition"
         />
       </div>
 
@@ -222,14 +223,21 @@ export default function StepCheckoutConfirm({
                     payAdvance: pm.id !== "CASH",
                   }))
                 }
-                className={`p-3.5 rounded-2xl border text-left transition ${
+                className={`p-4 rounded-2xl border text-left transition flex items-start justify-between gap-2 cursor-pointer ${
                   active
                     ? "border-[#7C3AED] bg-purple-50/60 ring-2 ring-[#7C3AED]/15"
-                    : "border-slate-200 hover:border-slate-300"
+                    : "border-slate-200 hover:border-purple-200"
                 }`}
               >
-                <div className="text-xs font-bold text-[#172554]">{pm.label}</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">{pm.desc}</div>
+                <div>
+                  <div className="text-sm font-bold text-[#172554]">{pm.label}</div>
+                  <div className="text-xs text-slate-500 mt-0.5">{pm.desc}</div>
+                </div>
+                {active && (
+                  <span className="w-5 h-5 rounded-full bg-[#7C3AED] text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <Check className="w-3 h-3" />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -240,7 +248,7 @@ export default function StepCheckoutConfirm({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 min-h-[46px] px-5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -249,10 +257,10 @@ export default function StepCheckoutConfirm({
         <button
           type="submit"
           disabled={isSubmitting || !isLoggedIn}
-          className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold shadow-md shadow-[#7C3AED]/20 transition disabled:opacity-50"
+          className="inline-flex items-center gap-2 min-h-[46px] px-7 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-[#7C3AED]/20 transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
         >
           <ShieldCheck className="w-4 h-4 text-[#F5B942]" />
-          <span>
+          <span className="tabular-nums">
             {isSubmitting
               ? "Confirming Booking..."
               : state.payAdvance
@@ -264,4 +272,3 @@ export default function StepCheckoutConfirm({
     </form>
   );
 }
-
