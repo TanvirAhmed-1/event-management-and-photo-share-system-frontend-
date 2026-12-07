@@ -14,6 +14,7 @@ import DrilldownExpensesSection from "./DrilldownExpensesSection";
 
 interface EventPnLDrilldownSheetProps {
   activeEvent: any | null;
+  allEvents?: any[];
   onClose: () => void;
   staffList: any[];
   crewForm: CrewFormState;
@@ -31,6 +32,7 @@ interface EventPnLDrilldownSheetProps {
 
 export default function EventPnLDrilldownSheet({
   activeEvent,
+  allEvents = [],
   onClose,
   staffList,
   crewForm,
@@ -104,6 +106,8 @@ export default function EventPnLDrilldownSheet({
             </div>
 
             <DrilldownCrewSection
+              activeEvent={activeEvent}
+              allEvents={allEvents}
               assignments={activeEvent.staffAssignments || []}
               staffList={staffList}
               crewForm={crewForm}

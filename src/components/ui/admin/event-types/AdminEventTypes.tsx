@@ -12,7 +12,8 @@ import {
 import { useGetAllServicesQuery } from "@/redux/features/serviceCatalog/serviceCatalogApi";
 import { useGetAllFoodItemsQuery } from "@/redux/features/food/foodApi";
 import { useGetAllEventPackagesQuery } from "@/redux/features/eventPackage/eventPackageApi";
-import { useAppSelector } from "@/redux/hook";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { setEventTypesFilter } from "@/redux/features/admin/adminSlice";
 import { ShieldAlert } from "lucide-react";
 import DeleteConfirmDialog from "@/components/shared/DeleteConfirmDialog";
 import { paginateItems } from "@/components/shared/TablePagination";
@@ -28,7 +29,15 @@ import {
 } from "./eventTypePresets";
 
 export default function AdminEventTypes() {
+  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const { search, page: currentPage } = useAppSelector(
+    (state) => state.admin.eventTypesFilter
+  );
+  const setSearch = (val: string) =>
+    dispatch(setEventTypesFilter({ search: val, page: 1 }));
+  const setCurrentPage = (page: number) =>
+    dispatch(setEventTypesFilter({ page }));
   const isAuthorized = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
   const {
@@ -45,8 +54,6 @@ export default function AdminEventTypes() {
   const [updateEventType, { isLoading: isUpdating }] = useUpdateEventTypeMutation();
   const [deleteEventType] = useDeleteEventTypeMutation();
 
-  const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<EventType | null>(null);
   const [form, setForm] = useState<EventTypeFormState>(INITIAL_EVENT_TYPE_FORM);

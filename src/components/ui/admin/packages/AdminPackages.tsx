@@ -58,7 +58,7 @@ export default function AdminPackages() {
         ) : (
           <button
             type="button"
-            onClick={() => ctrl.setStorageModalOpen(true)}
+            onClick={ctrl.openCreateStoragePlan}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold shadow-xs transition self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
@@ -95,7 +95,10 @@ export default function AdminPackages() {
         <StoragePlansSection
           storagePlans={ctrl.storagePlans}
           isLoading={ctrl.storageLoading}
-          onDelete={ctrl.setDeleteStorageId}
+          onEdit={ctrl.openEditStoragePlan}
+          onDuplicate={ctrl.openDuplicateStoragePlan}
+          onToggleStatus={ctrl.handleToggleStorageStatus}
+          onDelete={ctrl.setDeleteStorageTarget}
         />
       )}
 
@@ -114,8 +117,12 @@ export default function AdminPackages() {
 
       <StoragePlanFormSheet
         open={ctrl.storageModalOpen}
-        onOpenChange={ctrl.setStorageModalOpen}
-        onCreated={ctrl.refetchStorage}
+        onOpenChange={(open) => {
+          ctrl.setStorageModalOpen(open);
+          if (!open) ctrl.setEditingStoragePlan(null);
+        }}
+        editingPlan={ctrl.editingStoragePlan}
+        onSaved={ctrl.refetchStorage}
       />
 
       <DeleteConfirmDialog
@@ -128,10 +135,10 @@ export default function AdminPackages() {
       />
 
       <DeleteConfirmDialog
-        open={Boolean(ctrl.deleteStorageId)}
-        onOpenChange={(open) => !open && ctrl.setDeleteStorageId(null)}
+        open={Boolean(ctrl.deleteStorageTarget)}
+        onOpenChange={(open) => !open && ctrl.setDeleteStorageTarget(null)}
         title="Delete Storage Plan?"
-        description="Are you sure you want to delete this storage plan?"
+        description={`Are you sure you want to delete "${ctrl.deleteStorageTarget?.name || ""}"? Any subscribed users will be safely detached from this plan.`}
         isLoading={ctrl.isDeletingStorage}
         onConfirm={ctrl.confirmDeleteStorage}
       />

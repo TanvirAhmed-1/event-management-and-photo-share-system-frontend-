@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { setEventsFilter } from "@/redux/features/admin/adminSlice";
 import {
   useGetAllEventsQuery,
   useToggleEventActiveAdminMutation,
@@ -47,12 +49,25 @@ export default function AdminEvents() {
     useUpdateEventStatusAdminMutation();
   const [deleteEvent] = useDeleteEventMutation();
 
-  const [search, setSearch] = useState("");
-  const [bookingModeFilter, setBookingModeFilter] =
-    useState<BookingModeFilter>("ALL");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [eventTypeFilter, setEventTypeFilter] = useState<string>("ALL");
-  const [currentPage, setCurrentPage] = useState(1);
+  const dispatch = useAppDispatch();
+  const {
+    search,
+    bookingMode: bookingModeFilter,
+    status: statusFilter,
+    eventTypeId: eventTypeFilter,
+    page: currentPage,
+  } = useAppSelector((state) => state.admin.eventsFilter);
+
+  const setSearch = (val: string) =>
+    dispatch(setEventsFilter({ search: val, page: 1 }));
+  const setBookingModeFilter = (mode: BookingModeFilter) =>
+    dispatch(setEventsFilter({ bookingMode: mode, page: 1 }));
+  const setStatusFilter = (val: string) =>
+    dispatch(setEventsFilter({ status: val, page: 1 }));
+  const setEventTypeFilter = (val: string) =>
+    dispatch(setEventsFilter({ eventTypeId: val, page: 1 }));
+  const setCurrentPage = (page: number) =>
+    dispatch(setEventsFilter({ page }));
 
   const events = useMemo(() => eventsRes?.data || [], [eventsRes]);
   const eventTypes = useMemo(() => eventTypesRes?.data || [], [eventTypesRes]);

@@ -20,14 +20,14 @@ const operationsApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["operations"],
+      invalidatesTags: ["operations", "event"],
     }),
     deleteDateBlock: builder.mutation({
       query: (id: string) => ({
         url: `/operations/date-blocks/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["operations"],
+      invalidatesTags: ["operations", "event"],
     }),
 
     // Staff Roster
@@ -71,7 +71,15 @@ const operationsApi = baseApi.injectEndpoints({
       invalidatesTags: ["operations"],
     }),
 
-    // Worker Assignments, Positions, Benefits & Payroll
+    // Worker Assignments, Tagging, Positions, Benefits & Payroll
+    syncEventCrewTags: builder.mutation({
+      query: (body: { eventId: string; staffMemberIds: string[] }) => ({
+        url: `/operations/events/${body.eventId}/crew`,
+        method: "PUT",
+        body: { staffMemberIds: body.staffMemberIds },
+      }),
+      invalidatesTags: ["operations", "event"],
+    }),
     assignStaffToEvent: builder.mutation({
       query: (body: {
         eventId: string;
@@ -90,7 +98,7 @@ const operationsApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["operations"],
+      invalidatesTags: ["operations", "event"],
     }),
     updateStaffAssignment: builder.mutation({
       query: ({ id, ...body }: { id: string; [key: string]: unknown }) => ({
@@ -98,14 +106,14 @@ const operationsApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["operations"],
+      invalidatesTags: ["operations", "event"],
     }),
     deleteStaffAssignment: builder.mutation({
       query: (id: string) => ({
         url: `/operations/assignments/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["operations"],
+      invalidatesTags: ["operations", "event"],
     }),
 
     // Operational Expenses
@@ -124,7 +132,7 @@ const operationsApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["operations"],
+      invalidatesTags: ["operations", "event"],
     }),
     updateEventExpense: builder.mutation({
       query: ({ id, ...body }: { id: string; [key: string]: unknown }) => ({
@@ -132,14 +140,14 @@ const operationsApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["operations"],
+      invalidatesTags: ["operations", "event"],
     }),
     deleteEventExpense: builder.mutation({
       query: (id: string) => ({
         url: `/operations/expenses/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["operations"],
+      invalidatesTags: ["operations", "event"],
     }),
 
     // Event P&L Accounting Report
@@ -162,6 +170,7 @@ export const {
   useUpdateStaffMutation,
   useDeleteStaffMutation,
   useAssignStaffToEventMutation,
+  useSyncEventCrewTagsMutation,
   useUpdateStaffAssignmentMutation,
   useDeleteStaffAssignmentMutation,
   useCreateEventExpenseMutation,

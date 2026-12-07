@@ -74,7 +74,7 @@ const serviceCatalogApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["service"],
+      invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
     getAllServices: builder.query<
       { success: boolean; data: ServiceItem[] },
@@ -112,7 +112,7 @@ const serviceCatalogApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["service"],
+      invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
     updateService: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -120,21 +120,21 @@ const serviceCatalogApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["service"],
+      invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
     deleteService: builder.mutation({
       query: (id) => ({
         url: `/services/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["service"],
+      invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
     toggleActiveService: builder.mutation({
       query: (id) => ({
         url: `/services/${id}/toggle-active`,
         method: "PATCH",
       }),
-      invalidatesTags: ["service"],
+      invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
     createServicePackage: builder.mutation({
       query: (body) => ({
@@ -142,7 +142,7 @@ const serviceCatalogApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["service"],
+      invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
     updateServicePackage: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -150,14 +150,14 @@ const serviceCatalogApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["service"],
+      invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
     deleteServicePackage: builder.mutation({
       query: (id) => ({
         url: `/services/packages/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["service"],
+      invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
   }),
 });

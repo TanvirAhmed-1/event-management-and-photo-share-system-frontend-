@@ -49,7 +49,7 @@ const userApi = baseApi.injectEndpoints({
         url: `/users/admin/users/${id}/toggle-active`,
         method: "PATCH",
       }),
-      invalidatesTags: ["user"],
+      invalidatesTags: ["user", "package"],
     }),
     updateUserPackageAdmin: builder.mutation({
       query: ({ id, packageId }) => ({
@@ -57,7 +57,7 @@ const userApi = baseApi.injectEndpoints({
         method: "PATCH",
         body: { packageId },
       }),
-      invalidatesTags: ["user"],
+      invalidatesTags: ["user", "package"],
     }),
   }),
 });

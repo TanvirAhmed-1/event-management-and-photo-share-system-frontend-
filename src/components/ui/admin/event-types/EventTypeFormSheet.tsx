@@ -2,7 +2,6 @@
 
 import React from "react";
 import { EventType } from "@/redux/features/eventType/eventTypeApi";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Dialog,
   DialogContent,
@@ -42,10 +41,10 @@ export default function EventTypeFormSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onClose={() => onOpenChange(false)}
-        className="max-w-xl max-h-[85vh] flex flex-col overflow-hidden p-0"
+        className="max-w-2xl max-h-[88vh] flex flex-col overflow-hidden p-0"
       >
-        <DialogHeader className="px-5 pt-4 pb-3 mb-0 border-b border-slate-100 shrink-0">
-          <DialogTitle>
+        <DialogHeader className="px-6 pt-5 pb-3.5 mb-0 border-b border-slate-100 shrink-0 pr-12 bg-white">
+          <DialogTitle className="text-lg">
             {editingItem
               ? `Edit Event Type: ${editingItem.name}`
               : "Create New Event Type"}
@@ -56,12 +55,11 @@ export default function EventTypeFormSheet({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 min-h-0 max-h-[calc(85vh-7.75rem)]">
-          <form
-            id="admin-event-type-form"
-            onSubmit={onSubmit}
-            className="p-4 sm:p-5 space-y-3"
-          >
+        <form
+          id="admin-event-type-form"
+          onSubmit={onSubmit}
+          className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-4"
+        >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs">Name *</Label>
@@ -242,14 +240,13 @@ export default function EventTypeFormSheet({
                 </div>
               )}
             </div>
-          </form>
-        </ScrollArea>
+        </form>
 
-        <DialogFooter className="mt-0 px-5 py-3 bg-slate-50/70 shrink-0">
+        <DialogFooter className="mt-0 px-6 py-3.5 bg-slate-50/90 border-t border-slate-100 shrink-0">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
+            className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
           >
             Cancel
           </button>
@@ -257,7 +254,7 @@ export default function EventTypeFormSheet({
             form="admin-event-type-form"
             type="submit"
             disabled={isSubmitting}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white disabled:opacity-50 transition"
+            className="px-5 py-2 text-xs font-extrabold rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-sm shadow-[#7C3AED]/25 disabled:opacity-50 transition cursor-pointer"
           >
             {isSubmitting
               ? "Saving..."

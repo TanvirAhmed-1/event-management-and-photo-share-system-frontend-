@@ -24,7 +24,7 @@ import {
 
 import AdminStats from "@/components/ui/admin/overview/AdminStats";
 import AdminAnalyticsCharts from "@/components/ui/admin/overview/AdminAnalyticsCharts";
-import AdminUsers from "@/components/ui/admin/users/AdminUsers";
+import AdminDateBookingsOverview from "@/components/ui/admin/overview/AdminDateBookingsOverview";
 import AdminEvents from "@/components/ui/admin/events/AdminEvents";
 
 /**
@@ -192,6 +192,9 @@ export default function AdminDashboardPage() {
         eventTypes={eventTypesRes?.data || []}
       />
 
+      {/* Date-Based Event Bookings Calendar & Day Inspector */}
+      <AdminDateBookingsOverview fallbackEvents={events} />
+
       {/* Quick Module Cards */}
       <div>
         <div className="mb-4">
@@ -243,7 +246,6 @@ export default function AdminDashboardPage() {
       {/* Live Operations Overview */}
       <div className="space-y-8">
         <AdminEvents />
-        <AdminUsers />
       </div>
     </div>
   );

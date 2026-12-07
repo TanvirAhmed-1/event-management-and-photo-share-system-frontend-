@@ -53,7 +53,7 @@ const eventTypeApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["eventType"],
+      invalidatesTags: ["eventType", "eventPackage", "event"],
     }),
     updateEventType: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -61,21 +61,26 @@ const eventTypeApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: (result, error, { id }) => ["eventType", { type: "eventType", id }],
+      invalidatesTags: (result, error, { id }) => [
+        "eventType",
+        { type: "eventType", id },
+        "eventPackage",
+        "event",
+      ],
     }),
     deleteEventType: builder.mutation({
       query: (id) => ({
         url: `/event-types/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["eventType"],
+      invalidatesTags: ["eventType", "eventPackage", "event"],
     }),
     toggleActiveEventType: builder.mutation({
       query: (id) => ({
         url: `/event-types/${id}/toggle-active`,
         method: "PATCH",
       }),
-      invalidatesTags: ["eventType"],
+      invalidatesTags: ["eventType", "eventPackage", "event"],
     }),
   }),
 });

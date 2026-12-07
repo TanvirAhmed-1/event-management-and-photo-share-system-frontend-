@@ -72,7 +72,7 @@ const eventPackageApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["eventPackage"],
+      invalidatesTags: ["eventPackage", "event", "operations"],
     }),
     updateEventPackage: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -80,21 +80,21 @@ const eventPackageApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["eventPackage"],
+      invalidatesTags: ["eventPackage", "event", "operations"],
     }),
     toggleActiveEventPackage: builder.mutation({
       query: (id) => ({
         url: `/event-packages/${id}/toggle-active`,
         method: "PATCH",
       }),
-      invalidatesTags: ["eventPackage"],
+      invalidatesTags: ["eventPackage", "event", "operations"],
     }),
     deleteEventPackage: builder.mutation({
       query: (id) => ({
         url: `/event-packages/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["eventPackage"],
+      invalidatesTags: ["eventPackage", "event", "operations"],
     }),
     calculateEventPrice: builder.mutation({
       query: (body) => ({

@@ -96,12 +96,10 @@ export default function AdminDateSchedule() {
 
       <AssignWorkerSheet
         assignSheetEvent={s.assignSheetEvent}
+        allEvents={s.events}
         onClose={() => s.setAssignSheetEvent(null)}
         staffList={s.staffList}
-        assignForm={s.assignForm}
-        setAssignForm={s.setAssignForm}
-        onSelectStaff={s.handleSelectStaffInForm}
-        onSubmit={s.handleAssignSubmit}
+        onSaveCrewTags={s.handleSaveCrewTags}
         assigningWorker={s.assigningWorker}
       />
     </div>

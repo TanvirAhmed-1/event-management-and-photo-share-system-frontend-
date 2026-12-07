@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { setUsersFilter } from "@/redux/features/admin/adminSlice";
 import {
   useGetAllUsersAdminQuery,
   useToggleUserActiveAdminMutation,
@@ -33,8 +35,14 @@ export default function AdminUsers() {
   const [toggleActive] = useToggleUserActiveAdminMutation();
   const [updatePackage] = useUpdateUserPackageAdminMutation();
 
-  const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const dispatch = useAppDispatch();
+  const { search, page: currentPage } = useAppSelector(
+    (state) => state.admin.usersFilter
+  );
+  const setSearch = (val: string) =>
+    dispatch(setUsersFilter({ search: val, page: 1 }));
+  const setCurrentPage = (page: number) =>
+    dispatch(setUsersFilter({ page }));
 
   const users = usersRes?.data || [];
   const packages = packagesRes?.data || [];

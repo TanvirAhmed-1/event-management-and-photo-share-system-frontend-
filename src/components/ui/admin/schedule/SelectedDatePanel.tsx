@@ -161,7 +161,7 @@ export default function SelectedDatePanel({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold shadow-xs transition shrink-0 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Assign Worker</span>
+                    <span>Tag Crew</span>
                   </button>
                 </div>
 
@@ -171,7 +171,7 @@ export default function SelectedDatePanel({
                   </p>
                   {!ev.staffAssignments || ev.staffAssignments.length === 0 ? (
                     <p className="text-xs text-slate-400 italic">
-                      No workers assigned yet. Click &quot;Assign Worker&quot; to build the event crew.
+                      No workers tagged yet. Click &quot;Tag Crew&quot; to tag workers for this event.
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

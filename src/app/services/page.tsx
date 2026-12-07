@@ -9,7 +9,6 @@ import {
 import { useGetAllFoodItemsQuery } from "@/redux/features/food/foodApi";
 import {
   Search,
-  Star,
   ArrowRight,
   Wrench,
   Sparkles,
@@ -23,11 +22,21 @@ import {
   HeartHandshake,
   Music,
   Layers,
-  Tag,
+  X,
+  Sliders,
+  ScanFace,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import Container from "@/components/shared/Container";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 function ServicesExplorer() {
   const searchParams = useSearchParams();
@@ -40,8 +49,13 @@ function ServicesExplorer() {
 
   const [selectedCat, setSelectedCat] = useState(initialCat);
   const [selectedPricingModel, setSelectedPricingModel] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"FEATURED" | "PRICE_ASC" | "PRICE_DESC" | "NAME_ASC">(
+    "FEATURED"
+  );
+  const [onlyAiReady, setOnlyAiReady] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedTierByService, setSelectedTierByService] = useState<Record<string, number>>({});
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const catParam = searchParams.get("cat");
@@ -50,9 +64,33 @@ function ServicesExplorer() {
     if (qParam !== null) setSearchQuery(qParam);
   }, [searchParams]);
 
-  const services = servicesRes?.data || [];
+  const services = useMemo(
+    () => (servicesRes?.data || []).filter((s: any) => s.isActive !== false),
+    [servicesRes]
+  );
   const categories = categoriesRes?.data || [];
   const foodItems = foodRes?.data || [];
+
+  const totalTiers = useMemo(
+    () =>
+      services.reduce(
+        (sum: number, s: any) => sum + (Array.isArray(s.packages) ? s.packages.length : 0),
+        0
+      ),
+    [services]
+  );
+
+  const getFallbackImage = (catSlug?: string) => {
+    const s = (catSlug || "").toLowerCase();
+    if (s.includes("food") || s.includes("cater")) return "/images/services/live-coffee-tea-bar.jpg";
+    if (s.includes("light") || s.includes("sound")) return "/images/services/led-wall-livestream.jpg";
+    if (s.includes("storage") || s.includes("cloud")) return "/images/services/digital-rsvp-hub.jpg";
+    if (s.includes("beauty") || s.includes("makeup")) return "/images/services/groom-sherwani-styling.jpg";
+    if (s.includes("entertain")) return "/images/services/kids-carnival-magic.jpg";
+    if (s.includes("decor") || s.includes("stage")) return "/images/categories/engagement.jpg";
+    if (s.includes("venue")) return "/images/categories/corporate.jpg";
+    return "/images/categories/wedding.jpg";
+  };
 
   const formatPricing = (price: number | string, model: string, unitLabel?: string | null) => {
     const num = Number(price || 0);
@@ -72,11 +110,11 @@ function ServicesExplorer() {
   const getPricingModelBadge = (model: string) => {
     switch (model) {
       case "PER_PERSON":
-        return { label: "Per Person Rate", color: "bg-amber-50 text-amber-700 border-amber-200" };
+        return { label: "Per Guest", color: "bg-amber-50 text-amber-800 border-amber-200" };
       case "PER_HOUR":
-        return { label: "Hourly Rate", color: "bg-sky-50 text-sky-700 border-sky-200" };
+        return { label: "Hourly Rate", color: "bg-sky-50 text-sky-800 border-sky-200" };
       case "PER_DAY":
-        return { label: "Per Day Rate", color: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+        return { label: "Per Day", color: "bg-emerald-50 text-emerald-800 border-emerald-200" };
       default:
         return { label: "Fixed Package", color: "bg-purple-50 text-[#7C3AED] border-purple-200" };
     }
@@ -95,8 +133,17 @@ function ServicesExplorer() {
     return Layers;
   };
 
+  const getStartingPrice = (srv: any) => {
+    const pkgs: any[] = Array.isArray(srv.packages) ? srv.packages : [];
+    if (pkgs.length > 0) {
+      return Math.min(...pkgs.map((p: any) => Number(p.price || 0)));
+    }
+    return Number(srv.basePrice || 0);
+  };
+
   const filtered = useMemo(() => {
-    return services.filter((s: any) => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = services.filter((s: any) => {
       const catSlug = s.category?.slug || "";
       const matchesCat =
         !selectedCat ||
@@ -105,15 +152,28 @@ function ServicesExplorer() {
         s.slug === selectedCat;
       const matchesModel =
         selectedPricingModel === "ALL" || s.pricingModel === selectedPricingModel;
-      const q = searchQuery.toLowerCase();
+      const isAi =
+        s.aiPhotoShareMode === "INCLUDED" || s.aiPhotoShareMode === "ADDON";
+      const matchesAi = !onlyAiReady || isAi;
       const matchesSearch =
         !q ||
         s.name.toLowerCase().includes(q) ||
         (s.description || "").toLowerCase().includes(q) ||
         (s.category?.name || "").toLowerCase().includes(q);
-      return matchesCat && matchesModel && matchesSearch;
+      return matchesCat && matchesModel && matchesAi && matchesSearch;
     });
-  }, [services, selectedCat, selectedPricingModel, searchQuery]);
+
+    if (sortBy === "PRICE_ASC") {
+      return [...list].sort((a, b) => getStartingPrice(a) - getStartingPrice(b));
+    }
+    if (sortBy === "PRICE_DESC") {
+      return [...list].sort((a, b) => getStartingPrice(b) - getStartingPrice(a));
+    }
+    if (sortBy === "NAME_ASC") {
+      return [...list].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    }
+    return list;
+  }, [services, selectedCat, selectedPricingModel, onlyAiReady, searchQuery, sortBy]);
 
   // Group filtered services category-wise
   const groupedByCategory = useMemo(() => {
@@ -152,17 +212,39 @@ function ServicesExplorer() {
   const pricingModels = [
     { key: "ALL", label: "All Price Bases" },
     { key: "FIXED", label: "Fixed Package" },
-    { key: "PER_PERSON", label: "Per Guest (Food & Buffet)" },
-    { key: "PER_DAY", label: "Per Day (Light, Sound & Cinema)" },
-    { key: "PER_HOUR", label: "Per Hour (Kiosk, Booth & DJ)" },
+    { key: "PER_PERSON", label: "Per Guest" },
+    { key: "PER_DAY", label: "Per Day" },
+    { key: "PER_HOUR", label: "Per Hour" },
   ];
 
-  const renderServiceCard = (s: any, idx: number) => {
-    const img =
-      (Array.isArray(s.images) && s.images[0]) ||
-      (typeof s.images === "string" ? s.images.split(" ")[0] : null) ||
-      s.coverImage ||
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=600&auto=format&fit=crop";
+  const hasActiveFilters =
+    selectedCat !== "all" ||
+    selectedPricingModel !== "ALL" ||
+    onlyAiReady ||
+    searchQuery.trim().length > 0 ||
+    sortBy !== "FEATURED";
+
+  const resetAllFilters = () => {
+    setSelectedCat("all");
+    setSelectedPricingModel("ALL");
+    setOnlyAiReady(false);
+    setSortBy("FEATURED");
+    setSearchQuery("");
+  };
+
+  const activeCategoryName =
+    categories.find((c: any) => c.slug === selectedCat)?.name || selectedCat;
+
+  const renderServiceCard = (s: any) => {
+    const rawImg = Array.isArray(s.images)
+      ? s.images.find((u: unknown) => typeof u === "string" && u.trim().length > 0)
+      : typeof s.images === "string"
+      ? s.images.split(/[\s,]+/).find((u: string) => u.trim().length > 0)
+      : s.coverImage;
+    const fallbackImg = getFallbackImage(s.category?.slug);
+    const primaryImg =
+      typeof rawImg === "string" && rawImg.trim().length > 0 ? rawImg.trim() : fallbackImg;
+    const img = failedImages[s.id] ? fallbackImg : primaryImg;
 
     const pkgs: any[] = Array.isArray(s.packages) ? s.packages : [];
     const activeTierIdx = selectedTierByService[s.id] ?? 0;
@@ -185,66 +267,65 @@ function ServicesExplorer() {
     return (
       <div
         key={s.id}
-        className="group flex flex-col bg-white rounded-3xl overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-xl hover:border-purple-200 transition-all duration-300 hover:-translate-y-1"
-        style={{ animationDelay: `${idx * 50}ms` }}
+        className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-xl hover:border-purple-200 transition-all duration-300 hover:-translate-y-0.5"
       >
         <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
           <Image
             src={img}
             alt={s.name}
             fill
-            className="object-cover group-hover:scale-105 transition-transform duration-500"
-            sizes="(max-width: 768px) 100vw, 360px"
+            unoptimized
+            onError={() =>
+              setFailedImages((prev) => (prev[s.id] ? prev : { ...prev, [s.id]: true }))
+            }
+            className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[10px] font-bold">
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
+
+          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[10px] font-bold max-w-[160px] truncate">
             {s.category?.name || "Curated"}
           </span>
-          <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 text-[10px] font-extrabold text-[#172554] shadow-xs">
-            <Star className="w-3 h-3 text-[#F5B942] fill-[#F5B942]" />
-            <span>4.9</span>
-          </div>
 
-          <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
+          {(s.aiPhotoShareMode === "INCLUDED" || s.aiPhotoShareMode === "ADDON") && (
+            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 text-[#7C3AED] text-[10px] font-extrabold shadow-xs">
+              <Sparkles className="w-3 h-3" />
+              <span>AI Ready</span>
+            </span>
+          )}
+
+          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
             <span
               className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border backdrop-blur-md ${modelBadge.color}`}
             >
               {modelBadge.label}
             </span>
             {pkgs.length > 1 && (
-              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold backdrop-blur-md">
+              <span className="px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold backdrop-blur-md tabular-nums truncate">
                 ৳{minTierPrice.toLocaleString()} – ৳{maxTierPrice.toLocaleString()}
               </span>
             )}
           </div>
         </div>
 
-        <div className="p-5 flex flex-col justify-between flex-grow space-y-4">
+        <div className="p-4 flex flex-col justify-between flex-grow space-y-3">
           <div>
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-base font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors line-clamp-1">
-                {s.name}
-              </h3>
-              {(s.aiPhotoShareMode === "INCLUDED" || s.aiPhotoShareMode === "ADDON") && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-[#7C3AED] text-[9px] font-extrabold border border-purple-200 shrink-0">
-                  <Sparkles className="w-2.5 h-2.5" />
-                  <span>AI Photo Ready</span>
-                </span>
-              )}
-            </div>
+            <h3 className="text-sm sm:text-[15px] font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors line-clamp-1">
+              {s.name}
+            </h3>
 
             {s.description && (
-              <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
+              <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
                 {s.description}
               </p>
             )}
 
             {/* Tier Selector */}
             {pkgs.length > 0 && (
-              <div className="mt-3.5 pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                    Choose Price Tier ({pkgs.length} Tiers)
+                    Price Tiers ({pkgs.length})
                   </span>
                 </div>
 
@@ -263,7 +344,7 @@ function ServicesExplorer() {
                             [s.id]: pIdx,
                           }))
                         }
-                        className={`px-2.5 py-1.5 rounded-xl border text-left transition-all ${
+                        className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
                           isSelected
                             ? "bg-purple-50/90 border-[#7C3AED] text-[#172554] ring-1 ring-[#7C3AED]/30 shadow-2xs"
                             : "bg-slate-50/80 border-slate-200/80 text-slate-600 hover:bg-slate-100"
@@ -273,7 +354,7 @@ function ServicesExplorer() {
                           {tierLabel}
                         </div>
                         <div
-                          className={`text-xs font-extrabold truncate ${
+                          className={`text-[11px] font-extrabold truncate tabular-nums ${
                             isSelected ? "text-[#7C3AED]" : "text-[#172554]"
                           }`}
                         >
@@ -285,24 +366,19 @@ function ServicesExplorer() {
                 </div>
 
                 {activePkg && (
-                  <div className="p-3 rounded-2xl bg-slate-50/90 border border-slate-100 space-y-1.5">
-                    <div className="text-xs font-extrabold text-[#172554]">
+                  <div className="p-2.5 rounded-xl bg-slate-50/90 border border-slate-100 space-y-1">
+                    <div className="text-xs font-extrabold text-[#172554] truncate">
                       {activePkg.name}
                     </div>
-                    {activePkg.description && (
-                      <p className="text-[11px] text-slate-500 line-clamp-1">
-                        {activePkg.description}
-                      </p>
-                    )}
                     {Array.isArray(activePkg.features) && activePkg.features.length > 0 && (
-                      <ul className="space-y-1 pt-1">
-                        {activePkg.features.map((feat: string, fIdx: number) => (
+                      <ul className="space-y-0.5 pt-0.5">
+                        {activePkg.features.slice(0, 3).map((feat: string, fIdx: number) => (
                           <li
                             key={fIdx}
-                            className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600"
+                            className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600"
                           >
                             <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                            <span className="truncate">{feat}</span>
+                            <span className="line-clamp-1">{feat}</span>
                           </li>
                         ))}
                       </ul>
@@ -313,21 +389,21 @@ function ServicesExplorer() {
             )}
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-            <div>
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="min-w-0">
               <span className="text-[9px] text-slate-400 font-bold uppercase block">
-                {activePkg ? "Selected Tier Rate" : "Starting"}
+                {activePkg ? "Selected Tier" : "Starting"}
               </span>
-              <span className="text-base font-black text-[#7C3AED]">
+              <span className="text-sm sm:text-base font-black text-[#7C3AED] tabular-nums truncate block">
                 {priceLabel}
               </span>
             </div>
 
             <Link
-              href={`/dashboard?service=${s.id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs"
+              href="/events/new"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0"
             >
-              <span>Book This Tier</span>
+              <span>Book Tier</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -337,65 +413,119 @@ function ServicesExplorer() {
   };
 
   return (
-    <div className="w-full py-10 lg:py-16 bg-[#F8FAFC] min-h-[80vh]">
-      <div className="mx-auto max-w-[1340px] px-4 sm:px-6 lg:px-8 space-y-10">
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-bold border border-purple-200 mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Category-Wise Eventora Service Marketplace</span>
+    <div className="w-full bg-[#F8FAFC] min-h-[80vh] pb-16">
+      {/* Senior Split Page Header */}
+      <div className="w-full bg-white border-b border-slate-200/80 py-7 lg:py-8">
+        <Container className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-1.5 max-w-2xl">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#172554] tracking-tight">
+              Services &amp; Transparent Price Tiers
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              Browse category-wise photography, lighting, catering, venues, and AI cloud storage with Starter, Premium, and Royal tiers.
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#172554] tracking-tight">
-            Our Premium Services &amp; Price Tiers
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-            Browse category-wise services including Royal Food &amp; Catering, Architectural &amp; Concert Lighting, AI Cloud Photo Storage, Photography, Stage Decoration, and VIP Hospitality — each with Starter, Premium, and Royal price tiers.
-          </p>
-        </div>
 
-        {/* Search, Category Tabs & Price Base Filters */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="w-full md:max-w-md relative">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-bold text-[#172554] tabular-nums">
+              <span>{services.length} Services</span>
+              <span className="text-slate-300">&bull;</span>
+              <span>{totalTiers} Tiers</span>
+              <span className="text-slate-300">&bull;</span>
+              <span>{categories.length} Categories</span>
+            </div>
+
+            <Link
+              href="/events/new"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-[#7C3AED]/20 transition whitespace-nowrap"
+            >
+              <Sliders className="w-4 h-4" />
+              <span>Build Custom Event</span>
+            </Link>
+          </div>
+        </Container>
+      </div>
+
+      <Container className="pt-7 lg:pt-8 space-y-8">
+        {/* User-Friendly Filter & Search Workbench */}
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/85 shadow-xs space-y-4">
+          {/* Row 1: Search + Shadcn Select Filters + AI Ready Toggle */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div className="md:col-span-5 relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search food, lighting, photo storage, stage, venue..."
-                className="pl-10 pr-4 h-10 text-xs rounded-2xl bg-slate-50 border-slate-200"
+                placeholder="Search photography, lighting, Kacchi, venue..."
+                className="pl-10 pr-9 h-11 text-sm rounded-xl bg-slate-50 border-slate-200 focus:bg-white"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search query"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-slate-200/70 text-slate-500 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
-            {/* Price Base Filter Pills */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mr-1">
-                <Tag className="w-3 h-3 text-[#7C3AED]" />
-                Price Base:
-              </span>
-              {pricingModels.map((pm) => (
-                <button
-                  key={pm.key}
-                  type="button"
-                  onClick={() => setSelectedPricingModel(pm.key)}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition ${
-                    selectedPricingModel === pm.key
-                      ? "bg-purple-100 text-[#7C3AED] border border-[#7C3AED]/40"
-                      : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
-                  }`}
-                >
-                  {pm.label}
-                </button>
-              ))}
+            <div className="md:col-span-3">
+              <Select value={selectedPricingModel} onValueChange={setSelectedPricingModel}>
+                <SelectTrigger className="w-full h-11 rounded-xl bg-slate-50 border-slate-200 text-sm font-semibold text-[#172554]">
+                  <SelectValue placeholder="All Price Bases" />
+                </SelectTrigger>
+                <SelectContent>
+                  {pricingModels.map((pm) => (
+                    <SelectItem key={pm.key} value={pm.key}>
+                      {pm.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="md:col-span-2">
+              <Select
+                value={sortBy}
+                onValueChange={(v) => setSortBy(v as typeof sortBy)}
+              >
+                <SelectTrigger className="w-full h-11 rounded-xl bg-slate-50 border-slate-200 text-sm font-semibold text-[#172554]">
+                  <SelectValue placeholder="Sort: Featured" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="FEATURED">Sort: Featured</SelectItem>
+                  <SelectItem value="PRICE_ASC">Price: Low to High</SelectItem>
+                  <SelectItem value="PRICE_DESC">Price: High to Low</SelectItem>
+                  <SelectItem value="NAME_ASC">Name: A to Z</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="md:col-span-2">
+              <button
+                type="button"
+                onClick={() => setOnlyAiReady((prev) => !prev)}
+                className={`w-full h-11 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                  onlyAiReady
+                    ? "bg-purple-50 border-[#7C3AED] text-[#7C3AED] ring-1 ring-[#7C3AED]/20"
+                    : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-purple-50/50"
+                }`}
+              >
+                <ScanFace className="w-4 h-4 shrink-0" />
+                <span>AI Photo Ready</span>
+              </button>
             </div>
           </div>
 
-          {/* Category Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-slate-100 no-scrollbar">
+          {/* Row 2: Wrapped Category Pills (Zero Horizontal Clipping) */}
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={() => setSelectedCat("all")}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition whitespace-nowrap ${
+              className={`inline-flex items-center gap-2 min-h-[38px] px-3.5 rounded-xl text-xs font-extrabold transition whitespace-nowrap cursor-pointer ${
                 selectedCat === "all"
                   ? "bg-[#172554] text-white shadow-sm"
                   : "bg-slate-50 text-slate-700 hover:bg-purple-50 hover:text-[#7C3AED] border border-slate-200"
@@ -413,7 +543,7 @@ function ServicesExplorer() {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCat(cat.slug)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition whitespace-nowrap ${
+                  className={`inline-flex items-center gap-2 min-h-[38px] px-3.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                     isActive
                       ? "bg-[#7C3AED] text-white shadow-sm shadow-[#7C3AED]/20"
                       : "bg-slate-50 text-slate-700 hover:bg-purple-50 hover:text-[#7C3AED] border border-slate-200"
@@ -422,7 +552,7 @@ function ServicesExplorer() {
                   <Icon className="w-3.5 h-3.5" />
                   <span>{cat.name}</span>
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold tabular-nums ${
                       isActive ? "bg-white/20 text-white" : "bg-white text-slate-600"
                     }`}
                   >
@@ -432,18 +562,80 @@ function ServicesExplorer() {
               );
             })}
           </div>
+
+          {/* Row 3: Live Results & Removable Active Filter Chips */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+            <div className="font-semibold text-slate-500 tabular-nums">
+              Showing <strong className="text-[#172554]">{filtered.length}</strong> of{" "}
+              <strong className="text-[#172554]">{services.length}</strong> services
+            </div>
+
+            {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedCat !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCat("all")}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] border border-purple-200 font-bold cursor-pointer"
+                  >
+                    <span>Category: {activeCategoryName}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                {selectedPricingModel !== "ALL" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPricingModel("ALL")}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] border border-purple-200 font-bold cursor-pointer"
+                  >
+                    <span>
+                      {pricingModels.find((p) => p.key === selectedPricingModel)?.label}
+                    </span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                {onlyAiReady && (
+                  <button
+                    type="button"
+                    onClick={() => setOnlyAiReady(false)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] border border-purple-200 font-bold cursor-pointer"
+                  >
+                    <span>AI Photo Ready</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                {searchQuery.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-bold cursor-pointer"
+                  >
+                    <span>&ldquo;{searchQuery.trim()}&rdquo;</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="px-2.5 py-1 rounded-full text-rose-600 hover:bg-rose-50 font-extrabold cursor-pointer"
+                >
+                  Reset all
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Category-Wise Services Grid */}
+        {/* 4-Column Category-Wise Services Grid */}
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((idx) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((idx) => (
               <div
                 key={idx}
-                className="flex flex-col bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs"
+                className="flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
               >
                 <div className="w-full aspect-[16/10] bg-slate-200 animate-pulse" />
-                <div className="p-5 space-y-3">
+                <div className="p-4 space-y-3">
                   <div className="w-3/4 h-4 rounded bg-slate-200 animate-pulse" />
                   <div className="w-1/2 h-3 rounded bg-slate-100 animate-pulse" />
                   <div className="pt-3 border-t border-slate-100 flex justify-between items-center">
@@ -455,17 +647,16 @@ function ServicesExplorer() {
             ))}
           </div>
         ) : groupedByCategory.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-200 p-8 max-w-lg mx-auto space-y-3">
+          <div className="text-center py-14 bg-white rounded-2xl border border-dashed border-slate-200 p-8 max-w-lg mx-auto space-y-3">
             <Wrench className="w-9 h-9 text-slate-300 mx-auto" />
-            <p className="text-sm font-bold text-[#172554]">No services match your filter</p>
+            <p className="text-sm font-bold text-[#172554]">No services match your active filters</p>
+            <p className="text-xs text-slate-500">
+              Try clearing your search keyword or switching back to all categories.
+            </p>
             <button
               type="button"
-              onClick={() => {
-                setSelectedCat("all");
-                setSelectedPricingModel("ALL");
-                setSearchQuery("");
-              }}
-              className="px-4 py-2 rounded-xl bg-purple-50 text-[#7C3AED] text-xs font-bold hover:bg-purple-100 transition"
+              onClick={resetAllFilters}
+              className="min-h-[40px] px-5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition cursor-pointer"
             >
               Show All Services
             </button>
@@ -478,7 +669,7 @@ function ServicesExplorer() {
                 <div key={group.slug} className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-2xl bg-purple-100 border border-purple-200 text-[#7C3AED] flex items-center justify-center shadow-2xs">
+                      <div className="w-10 h-10 rounded-xl bg-purple-100 border border-purple-200 text-[#7C3AED] flex items-center justify-center shadow-2xs">
                         <GroupIcon className="w-5 h-5" />
                       </div>
                       <div>
@@ -486,21 +677,19 @@ function ServicesExplorer() {
                           <h2 className="text-xl font-extrabold text-[#172554]">
                             {group.name}
                           </h2>
-                          <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] border border-purple-200 text-xs font-extrabold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] border border-purple-200 text-xs font-extrabold tabular-nums">
                             {group.items.length} Services
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Select a price tier on any card below to inspect included deliverables
+                          Select Starter, Premium, or Royal on any card to compare deliverables
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {group.items.map((s: any, idx: number) =>
-                      renderServiceCard(s, idx)
-                    )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    {group.items.map((s: any) => renderServiceCard(s))}
                   </div>
                 </div>
               );
@@ -508,12 +697,12 @@ function ServicesExplorer() {
           </div>
         )}
 
-        {/* Per-Plate Individual Catering Dishes Section */}
+        {/* Per-Plate Individual Catering Dishes Section (4-Column Aligned) */}
         {(selectedCat === "all" || selectedCat === "food-catering") && foodItems.length > 0 && (
           <div className="pt-8 border-t border-slate-200 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center">
                   <UtensilsCrossed className="w-5 h-5" />
                 </div>
                 <div>
@@ -527,54 +716,55 @@ function ServicesExplorer() {
               </div>
               <Link
                 href="/food"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7C3AED] hover:text-[#6D28D9]"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7C3AED] hover:text-[#6D28D9] whitespace-nowrap"
               >
                 <span>Open Full Food Catalog</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {foodItems.map((dish: any) => {
                 const dishImg =
                   (Array.isArray(dish.images) && dish.images[0]) ||
                   dish.coverImage ||
-                  "https://images.unsplash.com/photo-1633945274405-b6c8069047b0?q=80&w=600&auto=format&fit=crop";
+                  "/images/services/live-coffee-tea-bar.jpg";
                 return (
                   <div
                     key={dish.id}
-                    className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-2xs hover:shadow-md transition flex flex-col justify-between"
+                    className="bg-white rounded-2xl overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-lg transition flex flex-col justify-between"
                   >
-                    <div className="relative w-full aspect-[4/3] bg-slate-100">
+                    <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
                       <Image
                         src={dishImg}
                         alt={dish.name}
                         fill
-                        className="object-cover"
-                        sizes="240px"
+                        unoptimized
+                        className="object-cover object-center"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       />
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 text-white text-[9px] font-bold">
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold">
                         {dish.category?.name || "Catering"}
                       </span>
                     </div>
-                    <div className="p-3.5 space-y-2 flex-grow flex flex-col justify-between">
+                    <div className="p-4 space-y-2.5 flex-grow flex flex-col justify-between">
                       <div>
-                        <h4 className="text-xs font-extrabold text-[#172554] line-clamp-1">
+                        <h4 className="text-sm font-extrabold text-[#172554] line-clamp-1">
                           {dish.name}
                         </h4>
-                        <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
+                        <p className="text-xs text-slate-500 line-clamp-2 mt-1 leading-snug">
                           {dish.description}
                         </p>
                       </div>
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-xs font-black text-[#7C3AED]">
+                      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span className="text-sm font-black text-[#7C3AED] tabular-nums">
                           ৳{Number(dish.pricePerPerson || 0).toLocaleString()}/guest
                         </span>
                         <Link
-                          href="/dashboard"
-                          className="text-[11px] font-bold text-[#172554] hover:text-[#7C3AED]"
+                          href="/events/new"
+                          className="text-xs font-extrabold text-[#172554] hover:text-[#7C3AED] whitespace-nowrap"
                         >
-                          + Add
+                          + Add to Event
                         </Link>
                       </div>
                     </div>
@@ -584,7 +774,7 @@ function ServicesExplorer() {
             </div>
           </div>
         )}
-      </div>
+      </Container>
     </div>
   );
 }

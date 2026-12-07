@@ -7,7 +7,7 @@ import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeAp
 import { useGetAllServicesQuery } from "@/redux/features/serviceCatalog/serviceCatalogApi";
 import { useGetAllFoodItemsQuery, useGetAllFoodCategoriesQuery } from "@/redux/features/food/foodApi";
 import { useCustomCreateEventMutation } from "@/redux/features/event/eventApi";
-import { Sparkles, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import toast from "react-hot-toast";
 import Container from "@/components/shared/Container";
 
@@ -175,10 +175,6 @@ function EventPlannerContent() {
       <div className="w-full bg-white border-b border-slate-200/80 py-6 lg:py-7">
         <Container className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-bold border border-purple-200 mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Dynamic Event Customizer</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#172554] tracking-tight">
               Build Your Own Event
             </h1>

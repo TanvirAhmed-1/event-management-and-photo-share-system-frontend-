@@ -38,9 +38,9 @@ export default function UpcomingCrewTable({
       <CardHeader className="border-b border-slate-100">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <CardTitle>All Scheduled Events &amp; Crew Allocation Matrix</CardTitle>
+            <CardTitle>All Scheduled Events &amp; Tagged Crew</CardTitle>
             <CardDescription>
-              Quickly see which workers and positions are staffed on every event.
+              Tag workers to each event. Workers booked on one event cannot be tagged to another event on the same date.
             </CardDescription>
           </div>
           <div className="relative w-full sm:w-72">
@@ -61,8 +61,8 @@ export default function UpcomingCrewTable({
             <TableRow>
               <TableHead>Event &amp; Category</TableHead>
               <TableHead>Date &amp; Venue</TableHead>
-              <TableHead>Assigned Crew &amp; Positions</TableHead>
-              <TableHead className="text-right">Crew Actions</TableHead>
+              <TableHead>Tagged Crew &amp; Roles</TableHead>
+              <TableHead className="text-right">Tag Workers</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -101,7 +101,7 @@ export default function UpcomingCrewTable({
 
                 <TableCell>
                   {!ev.staffAssignments || ev.staffAssignments.length === 0 ? (
-                    <span className="text-xs text-slate-400 italic">Unassigned</span>
+                    <span className="text-xs text-slate-400 italic">No workers tagged</span>
                   ) : (
                     <div className="flex flex-wrap gap-1.5 max-w-md">
                       {ev.staffAssignments.map((a: any) => (
@@ -125,7 +125,7 @@ export default function UpcomingCrewTable({
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-[#7C3AED] text-[#6D28D9] hover:text-white border border-purple-200 text-xs font-bold transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Assign Crew</span>
+                    <span>Tag Crew</span>
                   </button>
                 </TableCell>
               </TableRow>

@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import { Pencil, Sparkles, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Dialog,
   DialogContent,
@@ -148,12 +147,12 @@ export default function ServiceTiersEditorSheet({
     >
       <DialogContent
         onClose={handleClose}
-        className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0"
+        className="max-w-2xl max-h-[88vh] flex flex-col overflow-hidden p-0"
       >
-        <DialogHeader className="px-5 pt-4 pb-3 mb-0 border-b border-slate-100 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+        <DialogHeader className="px-6 pt-5 pb-3.5 mb-0 border-b border-slate-100 shrink-0 pr-12 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <DialogTitle>Price Tiers — {service?.name}</DialogTitle>
+              <DialogTitle className="text-lg">Price Tiers — {service?.name}</DialogTitle>
               <DialogDescription>
                 Create, edit, or auto-generate tiered price options (Starter,
                 Premium, Royal) for this service.
@@ -177,8 +176,7 @@ export default function ServiceTiersEditorSheet({
           </div>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 min-h-0 max-h-[calc(85vh-5rem)]">
-          <div className="p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-4">
             {/* Existing packages list */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
@@ -287,8 +285,7 @@ export default function ServiceTiersEditorSheet({
               onCancelEdit={() => resetPkgForm()}
               onSubmit={handleSaveServicePackage}
             />
-          </div>
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );

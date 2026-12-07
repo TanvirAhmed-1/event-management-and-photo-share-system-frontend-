@@ -122,6 +122,7 @@ export default function AdminAccountingERP() {
 
       <EventPnLDrilldownSheet
         activeEvent={erp.activeEvent}
+        allEvents={erp.eventLedgers}
         onClose={() => erp.setSelectedEventId(null)}
         staffList={erp.staffList}
         crewForm={erp.crewForm}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { setServicesFilter } from "@/redux/features/admin/adminSlice";
 import toast from "react-hot-toast";
 import {
   useGetAllServicesQuery,
@@ -39,11 +41,25 @@ export function useAdminServices() {
     useCreateCategoryMutation();
   const [deleteServicePackage] = useDeleteServicePackageMutation();
 
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("ALL");
-  const [pricingModelFilter, setPricingModelFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState<ServiceStatusFilter>("ALL");
-  const [currentPage, setCurrentPage] = useState(1);
+  const dispatch = useAppDispatch();
+  const {
+    search,
+    categoryId: categoryFilter,
+    pricingModel: pricingModelFilter,
+    status: statusFilter,
+    page: currentPage,
+  } = useAppSelector((state) => state.admin.servicesFilter);
+
+  const setSearch = (val: string) =>
+    dispatch(setServicesFilter({ search: val, page: 1 }));
+  const setCategoryFilter = (val: string) =>
+    dispatch(setServicesFilter({ categoryId: val, page: 1 }));
+  const setPricingModelFilter = (val: string) =>
+    dispatch(setServicesFilter({ pricingModel: val, page: 1 }));
+  const setStatusFilter = (val: ServiceStatusFilter) =>
+    dispatch(setServicesFilter({ status: val, page: 1 }));
+  const setCurrentPage = (page: number) =>
+    dispatch(setServicesFilter({ page }));
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingService, setEditingService] = useState<ServiceItem | null>(null);

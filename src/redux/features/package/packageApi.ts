@@ -2,9 +2,11 @@ import { baseApi } from "../../api/baseApi";
 
 const packageApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getAllPackages: builder.query({
-      query: () => ({
-        url: "/packages",
+    getAllPackages: builder.query<any, { includeInactive?: boolean } | void>({
+      query: (params) => ({
+        url: params?.includeInactive
+          ? "/packages?includeInactive=true"
+          : "/packages",
         method: "GET",
       }),
       providesTags: ["package"],
@@ -15,7 +17,7 @@ const packageApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["package"],
+      invalidatesTags: ["package", "user"],
     }),
     updatePackage: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -23,14 +25,14 @@ const packageApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["package"],
+      invalidatesTags: ["package", "user"],
     }),
     deletePackage: builder.mutation({
       query: (id) => ({
         url: `/packages/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["package"],
+      invalidatesTags: ["package", "user"],
     }),
   }),
   overrideExisting: true,

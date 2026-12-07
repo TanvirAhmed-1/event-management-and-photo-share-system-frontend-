@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { FolderPlus } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import React, { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, FolderPlus, Sliders, Wrench } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +58,11 @@ export default function ServiceFormSheet({
 }: ServiceFormSheetProps) {
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [step, setStep] = useState<"DETAILS" | "PRICING">("DETAILS");
+
+  useEffect(() => {
+    if (open) setStep("DETAILS");
+  }, [open, editingService?.id]);
 
   const handleQuickCategory = async () => {
     const created = await onCreateCategory(newCategoryName);
@@ -78,28 +82,59 @@ export default function ServiceFormSheet({
     >
       <DialogContent
         onClose={() => onOpenChange(false)}
-        className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0"
+        className="max-w-3xl h-[84vh] max-h-[760px] flex flex-col overflow-hidden p-0"
       >
-        <DialogHeader className="px-5 pt-4 pb-3 mb-0 border-b border-slate-100 shrink-0">
-          <DialogTitle>
-            {editingService
-              ? `Edit Service: ${editingService.name}`
-              : "Add Event Service"}
-          </DialogTitle>
-          <DialogDescription>
-            Configure service details, upload photos, pricing model, limits,
-            vendor &amp; AI Photo Share options.
-          </DialogDescription>
+        <DialogHeader className="px-6 pt-5 pb-3.5 mb-0 border-b border-slate-100 shrink-0 space-y-3 bg-white">
+          <div className="pr-8">
+            <DialogTitle className="text-lg">
+              {editingService
+                ? `Edit Service: ${editingService.name}`
+                : "Add Event Service"}
+            </DialogTitle>
+            <DialogDescription className="mt-0.5">
+              Configure service details, photos, pricing model, limits, and AI Photo Share options.
+            </DialogDescription>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setStep("DETAILS")}
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                step === "DETAILS"
+                  ? "bg-[#7C3AED] text-white border-[#7C3AED] shadow-xs"
+                  : "bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-purple-50 hover:text-[#7C3AED]"
+              }`}
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>1. Details &amp; Photos</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep("PRICING")}
+              className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                step === "PRICING"
+                  ? "bg-[#7C3AED] text-white border-[#7C3AED] shadow-xs"
+                  : "bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-purple-50 hover:text-[#7C3AED]"
+              }`}
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>2. Pricing &amp; AI Options</span>
+            </button>
+          </div>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 min-h-0 max-h-[calc(85vh-7.75rem)]">
-          <form
-            id="admin-service-form"
-            onSubmit={onSubmit}
-            className="p-4 sm:p-5 space-y-3.5"
-          >
-            {/* Basic Info */}
-            <div className="space-y-3">
+        <form
+          id="admin-service-form"
+          onSubmit={(e) => {
+            if (!form.name.trim()) setStep("DETAILS");
+            onSubmit(e);
+          }}
+          className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-4"
+        >
+          {/* Step 1: Basic Info & Photos */}
+          <div className={step === "DETAILS" ? "space-y-4" : "hidden"}>
+            <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/70 space-y-3.5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Basic Information
               </p>
@@ -236,36 +271,66 @@ export default function ServiceFormSheet({
                 />
               </div>
             </div>
+          </div>
 
-            <ServicePricingOptionsSection
-              form={form}
-              setForm={setForm}
-              storagePlans={storagePlans}
-              isEditing={Boolean(editingService)}
-            />
-          </form>
-        </ScrollArea>
+          {/* Step 2: Pricing & AI Options */}
+          <div className={step === "PRICING" ? "space-y-4" : "hidden"}>
+            <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/70">
+              <ServicePricingOptionsSection
+                form={form}
+                setForm={setForm}
+                storagePlans={storagePlans}
+                isEditing={Boolean(editingService)}
+              />
+            </div>
+          </div>
+        </form>
 
-        <DialogFooter className="mt-0 px-5 py-3 bg-slate-50/70 shrink-0">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
-          >
-            Cancel
-          </button>
-          <button
-            form="admin-service-form"
-            type="submit"
-            disabled={isSaving}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white disabled:opacity-50 transition"
-          >
-            {isSaving
-              ? "Saving..."
-              : editingService
-              ? "Update Service"
-              : "Create Service"}
-          </button>
+        <DialogFooter className="mt-0 px-6 py-3.5 bg-slate-50/90 border-t border-slate-100 shrink-0 justify-between">
+          <div>
+            {step === "PRICING" && (
+              <button
+                type="button"
+                onClick={() => setStep("DETAILS")}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 transition cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            {step === "DETAILS" && (
+              <button
+                type="button"
+                onClick={() => setStep("PRICING")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer"
+              >
+                <span>Next: Pricing</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              form="admin-service-form"
+              type="submit"
+              disabled={isSaving}
+              className="px-5 py-2 text-xs font-extrabold rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-sm shadow-[#7C3AED]/25 disabled:opacity-50 transition cursor-pointer"
+            >
+              {isSaving
+                ? "Saving..."
+                : editingService
+                ? "Update Service"
+                : "Create Service"}
+            </button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { setPackagesState } from "@/redux/features/admin/adminSlice";
 import toast from "react-hot-toast";
 import {
   useGetAllEventPackagesQuery,
@@ -15,6 +17,7 @@ import { useGetAllServicesQuery } from "@/redux/features/serviceCatalog/serviceC
 import { useGetAllFoodItemsQuery } from "@/redux/features/food/foodApi";
 import {
   useGetAllPackagesQuery,
+  useUpdatePackageMutation,
   useDeletePackageMutation,
 } from "@/redux/features/package/packageApi";
 import { paginateItems } from "@/components/shared/TablePagination";
@@ -27,7 +30,22 @@ import {
 } from "./packageUtils";
 
 export function useAdminPackages() {
-  const [activeTab, setActiveTab] = useState<PackageTab>("EVENT_PACKAGES");
+  const dispatch = useAppDispatch();
+  const {
+    activeTab,
+    search,
+    eventTypeFilter,
+    page: currentPage,
+  } = useAppSelector((state) => state.admin.packagesState);
+
+  const setActiveTab = (tab: PackageTab) =>
+    dispatch(setPackagesState({ activeTab: tab }));
+  const setSearch = (val: string) =>
+    dispatch(setPackagesState({ search: val, page: 1 }));
+  const setEventTypeFilter = (val: string) =>
+    dispatch(setPackagesState({ eventTypeFilter: val, page: 1 }));
+  const setCurrentPage = (page: number) =>
+    dispatch(setPackagesState({ page }));
 
   const {
     data: eventPkgsRes,
@@ -53,12 +71,9 @@ export function useAdminPackages() {
     data: storageRes,
     isLoading: storageLoading,
     refetch: refetchStorage,
-  } = useGetAllPackagesQuery(undefined);
+  } = useGetAllPackagesQuery({ includeInactive: true });
+  const [updateStoragePkg] = useUpdatePackageMutation();
   const [deleteStoragePkg] = useDeletePackageMutation();
-
-  const [search, setSearch] = useState("");
-  const [eventTypeFilter, setEventTypeFilter] = useState("ALL");
-  const [currentPage, setCurrentPage] = useState(1);
 
   const [pkgModalOpen, setPkgModalOpen] = useState(false);
   const [editingPkg, setEditingPkg] = useState<EventPackageItem | null>(null);
@@ -70,7 +85,11 @@ export function useAdminPackages() {
   const [isDeletingEventPkg, setIsDeletingEventPkg] = useState(false);
 
   const [storageModalOpen, setStorageModalOpen] = useState(false);
-  const [deleteStorageId, setDeleteStorageId] = useState<string | null>(null);
+  const [editingStoragePlan, setEditingStoragePlan] = useState<any | null>(null);
+  const [deleteStorageTarget, setDeleteStorageTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [isDeletingStorage, setIsDeletingStorage] = useState(false);
 
   const eventPackages = eventPkgsRes?.data || [];
@@ -172,13 +191,45 @@ export function useAdminPackages() {
     }
   };
 
+  const openCreateStoragePlan = () => {
+    setEditingStoragePlan(null);
+    setStorageModalOpen(true);
+  };
+
+  const openEditStoragePlan = (plan: any) => {
+    setEditingStoragePlan(plan);
+    setStorageModalOpen(true);
+  };
+
+  const openDuplicateStoragePlan = (plan: any) => {
+    const { id: _ignored, _count: _c, ...rest } = plan;
+    setEditingStoragePlan({
+      ...rest,
+      name: `${plan.name} (Copy)`,
+    });
+    setStorageModalOpen(true);
+  };
+
+  const handleToggleStorageStatus = async (plan: any) => {
+    const nextStatus = plan.status === "INACTIVE" ? "ACTIVE" : "INACTIVE";
+    try {
+      await updateStoragePkg({ id: plan.id, status: nextStatus }).unwrap();
+      toast.success(
+        `Storage plan ${nextStatus === "ACTIVE" ? "activated" : "deactivated"}!`
+      );
+      refetchStorage();
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Failed to update storage plan status");
+    }
+  };
+
   const confirmDeleteStorage = async () => {
-    if (!deleteStorageId) return;
+    if (!deleteStorageTarget) return;
     setIsDeletingStorage(true);
     try {
-      await deleteStoragePkg(deleteStorageId).unwrap();
+      await deleteStoragePkg(deleteStorageTarget.id).unwrap();
       toast.success("Storage plan deleted!");
-      setDeleteStorageId(null);
+      setDeleteStorageTarget(null);
       refetchStorage();
     } catch (err: any) {
       toast.error(err?.data?.message || "Failed to delete plan");
@@ -217,8 +268,10 @@ export function useAdminPackages() {
     isDeletingEventPkg,
     storageModalOpen,
     setStorageModalOpen,
-    deleteStorageId,
-    setDeleteStorageId,
+    editingStoragePlan,
+    setEditingStoragePlan,
+    deleteStorageTarget,
+    setDeleteStorageTarget,
     isDeletingStorage,
     openCreateEventPkg,
     openEditEventPkg,
@@ -226,6 +279,10 @@ export function useAdminPackages() {
     handleSaveEventPkg,
     handleToggleEventPkg,
     confirmDeleteEventPkg,
+    openCreateStoragePlan,
+    openEditStoragePlan,
+    openDuplicateStoragePlan,
+    handleToggleStorageStatus,
     confirmDeleteStorage,
   };
 }

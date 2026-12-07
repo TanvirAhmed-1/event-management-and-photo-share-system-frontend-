@@ -52,7 +52,7 @@ const foodApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["food"],
+      invalidatesTags: ["food", "eventType", "eventPackage"],
     }),
     getAllFoodItems: builder.query<
       { success: boolean; data: FoodItem[] },
@@ -90,7 +90,7 @@ const foodApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["food"],
+      invalidatesTags: ["food", "eventType", "eventPackage"],
     }),
     updateFoodItem: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -98,21 +98,21 @@ const foodApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["food"],
+      invalidatesTags: ["food", "eventType", "eventPackage"],
     }),
     deleteFoodItem: builder.mutation({
       query: (id) => ({
         url: `/food/items/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["food"],
+      invalidatesTags: ["food", "eventType", "eventPackage"],
     }),
     toggleActiveFoodItem: builder.mutation({
       query: (id) => ({
         url: `/food/items/${id}/toggle-active`,
         method: "PATCH",
       }),
-      invalidatesTags: ["food"],
+      invalidatesTags: ["food", "eventType", "eventPackage"],
     }),
   }),
 });

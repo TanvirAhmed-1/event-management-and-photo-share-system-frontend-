@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { setAccountingState } from "@/redux/features/admin/adminSlice";
 import {
   useAssignStaffToEventMutation,
   useCreateEventExpenseMutation,
@@ -34,9 +36,17 @@ export function useAccountingErp() {
   const allAssignments = useMemo(() => report?.allAssignments || [], [report]);
   const allExpenses = useMemo(() => report?.allExpenses || [], [report]);
 
-  const [eventSearch, setEventSearch] = useState("");
-  const [payrollFilter, setPayrollFilter] = useState<PayrollFilterStatus>("ALL");
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const { eventSearch, payrollFilter, selectedEventId } = useAppSelector(
+    (state) => state.admin.accountingState
+  );
+  const setEventSearch = (val: string) =>
+    dispatch(setAccountingState({ eventSearch: val }));
+  const setPayrollFilter = (val: PayrollFilterStatus) =>
+    dispatch(setAccountingState({ payrollFilter: val }));
+  const setSelectedEventId = (id: string | null) =>
+    dispatch(setAccountingState({ selectedEventId: id }));
+
   const [printReportOpen, setPrintReportOpen] = useState(false);
 
   const activeEvent = useMemo(

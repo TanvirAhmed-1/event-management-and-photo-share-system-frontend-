@@ -1,19 +1,22 @@
 import { useMemo, useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import {
+  setSelectedScheduleDateKey,
+  setScheduleSearchQuery,
+} from "@/redux/features/admin/adminSlice";
 import {
   useGetScheduleOverviewQuery,
   useGetAllStaffQuery,
   useUpsertDateBlockMutation,
   useDeleteDateBlockMutation,
-  useAssignStaffToEventMutation,
+  useSyncEventCrewTagsMutation,
   useDeleteStaffAssignmentMutation,
 } from "@/redux/features/operations/operationsApi";
 import toast from "react-hot-toast";
 import {
-  INITIAL_ASSIGN_FORM,
   INITIAL_BLOCK_FORM,
   toDateKey,
   toUtcDateKey,
-  type AssignFormState,
   type BlockFormState,
 } from "./scheduleUtils";
 
@@ -22,8 +25,8 @@ export function useDateSchedule() {
   const { data: staffRes } = useGetAllStaffQuery(undefined);
   const [upsertDateBlock, { isLoading: savingBlock }] = useUpsertDateBlockMutation();
   const [deleteDateBlock] = useDeleteDateBlockMutation();
-  const [assignStaffToEvent, { isLoading: assigningWorker }] =
-    useAssignStaffToEventMutation();
+  const [syncEventCrewTags, { isLoading: assigningWorker }] =
+    useSyncEventCrewTagsMutation();
   const [deleteAssignment] = useDeleteStaffAssignmentMutation();
 
   const overview = scheduleRes?.data;
@@ -33,12 +36,26 @@ export function useDateSchedule() {
   const workerConflicts = useMemo(() => overview?.workerConflicts || [], [overview]);
   const staffList = useMemo(() => staffRes?.data || [], [staffRes]);
 
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date("2026-12-18"));
-  const [searchQuery, setSearchQuery] = useState("");
+  const dispatch = useAppDispatch();
+  const storedDateKey = useAppSelector(
+    (state) => state.admin.selectedScheduleDateKey
+  );
+  const searchQuery = useAppSelector(
+    (state) => state.admin.scheduleSearchQuery
+  );
+
+  const selectedDate = useMemo(
+    () =>
+      storedDateKey ? new Date(`${storedDateKey}T00:00:00`) : new Date(),
+    [storedDateKey]
+  );
+  const setSelectedDate = (d: Date) =>
+    dispatch(setSelectedScheduleDateKey(toDateKey(d)));
+  const setSearchQuery = (q: string) => dispatch(setScheduleSearchQuery(q));
+
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
   const [blockForm, setBlockForm] = useState<BlockFormState>(INITIAL_BLOCK_FORM);
   const [assignSheetEvent, setAssignSheetEvent] = useState<any | null>(null);
-  const [assignForm, setAssignForm] = useState<AssignFormState>(INITIAL_ASSIGN_FORM);
 
   const selectedDateKey = toDateKey(selectedDate);
   const maxPerDayDefault = Number(settings?.maxEventsPerDay || 1);
@@ -160,56 +177,22 @@ export function useDateSchedule() {
   };
 
   const openAssignSheet = (event: any) => {
-    const firstStaff = staffList[0];
     setAssignSheetEvent(event);
-    setAssignForm({
-      ...INITIAL_ASSIGN_FORM,
-      staffMemberId: firstStaff?.id || "",
-      position: firstStaff?.roleTitle || "",
-      baseWage: firstStaff ? String(Number(firstStaff.defaultDailyRate || 0)) : "4000",
-      bonusAmount: "500",
-    });
   };
 
-  const handleSelectStaffInForm = (staffId: string) => {
-    const member = staffList.find((s: any) => s.id === staffId);
-    setAssignForm((prev) => ({
-      ...prev,
-      staffMemberId: staffId,
-      position: member?.roleTitle || prev.position,
-      baseWage: member ? String(Number(member.defaultDailyRate || 0)) : prev.baseWage,
-    }));
-  };
-
-  const handleAssignSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!assignSheetEvent || !assignForm.staffMemberId || !assignForm.position.trim()) {
-      toast.error("Please choose a worker and their position.");
-      return;
-    }
+  const handleSaveCrewTags = async (
+    eventId: string,
+    staffMemberIds: string[]
+  ) => {
     try {
-      const res = await assignStaffToEvent({
-        eventId: assignSheetEvent.id,
-        staffMemberId: assignForm.staffMemberId,
-        position: assignForm.position.trim(),
-        shiftStart: assignForm.shiftStart,
-        shiftEnd: assignForm.shiftEnd,
-        baseWage: Number(assignForm.baseWage || 0),
-        bonusAmount: Number(assignForm.bonusAmount || 0),
-        allowanceAmount: Number(assignForm.allowanceAmount || 0),
-        paidAmount: Number(assignForm.paidAmount || 0),
-        paymentMethod: assignForm.paymentMethod,
-        notes: assignForm.notes,
-      }).unwrap();
-      if (res?.data?.dateConflictWarning) {
-        toast.success(res.data.dateConflictWarning, { duration: 5000 });
-      } else {
-        toast.success("Worker assigned to event with position & pay!");
-      }
+      await syncEventCrewTags({ eventId, staffMemberIds }).unwrap();
+      toast.success(
+        `Tagged ${staffMemberIds.length} worker(s) to this event!`
+      );
       setAssignSheetEvent(null);
       refetch();
     } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to assign worker.");
+      toast.error(err?.data?.message || "Failed to update crew tags.");
     }
   };
 
@@ -253,11 +236,8 @@ export function useDateSchedule() {
     handleClearDateBlock,
     assignSheetEvent,
     setAssignSheetEvent,
-    assignForm,
-    setAssignForm,
     openAssignSheet,
-    handleSelectStaffInForm,
-    handleAssignSubmit,
+    handleSaveCrewTags,
     assigningWorker,
     handleRemoveAssignment,
   };

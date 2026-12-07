@@ -39,9 +39,9 @@ export function Dialog({
   if (!mounted || !open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
       <div
-        className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs motion-preset-fade motion-duration-200"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm motion-preset-fade motion-duration-200"
         onClick={() => onOpenChange(false)}
       />
       <div className="relative z-10 w-full flex items-center justify-center pointer-events-none">
@@ -64,7 +64,7 @@ export function DialogContent({
   return (
     <div
       className={cn(
-        "relative w-full max-w-lg pointer-events-auto rounded-2xl bg-white border border-slate-200/90 shadow-2xl p-5 motion-preset-fade motion-preset-slide-up-sm motion-duration-200",
+        "relative w-full max-w-lg pointer-events-auto rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xl p-5 sm:p-6 motion-preset-fade motion-preset-slide-up-sm motion-duration-200",
         className
       )}
     >
@@ -72,7 +72,7 @@ export function DialogContent({
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-3.5 top-3.5 z-10 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+          className="absolute right-4 top-4 z-20 w-8 h-8 rounded-full bg-slate-100/80 hover:bg-slate-200 text-slate-500 hover:text-[#172554] flex items-center justify-center transition cursor-pointer"
           aria-label="Close"
         >
           <X className="h-4 w-4" />

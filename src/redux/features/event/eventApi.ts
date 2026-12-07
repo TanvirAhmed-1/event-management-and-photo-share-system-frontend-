@@ -22,7 +22,7 @@ const eventApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["event", "user"],
+      invalidatesTags: ["event", "user", "operations"],
     }),
     updateEvent: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -30,7 +30,7 @@ const eventApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }, "user"],
+      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }, "user", "operations"],
     }),
     selectServices: builder.mutation({
       query: ({ id, services }) => ({
@@ -38,7 +38,7 @@ const eventApi = baseApi.injectEndpoints({
         method: "PUT",
         body: { services },
       }),
-      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }],
+      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }, "operations"],
     }),
     selectFood: builder.mutation({
       query: ({ id, items }) => ({
@@ -46,7 +46,7 @@ const eventApi = baseApi.injectEndpoints({
         method: "PUT",
         body: { items },
       }),
-      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }],
+      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }, "operations"],
     }),
     previewEventBudget: builder.query({
       query: (id) => ({
@@ -61,7 +61,7 @@ const eventApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }],
+      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }, "operations"],
     }),
     updateGuestCount: builder.mutation({
       query: ({ id, guestCount }) => ({
@@ -69,28 +69,28 @@ const eventApi = baseApi.injectEndpoints({
         method: "PATCH",
         body: { guestCount },
       }),
-      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }],
+      invalidatesTags: (result, error, { id }) => ["event", { type: "event", id }, "operations"],
     }),
     deleteEvent: builder.mutation({
       query: (id) => ({
         url: `/events/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["event", "user"],
+      invalidatesTags: ["event", "user", "operations"],
     }),
     toggleEventActiveAdmin: builder.mutation({
       query: (id) => ({
         url: `/events/admin/events/${id}/toggle-active`,
         method: "PATCH",
       }),
-      invalidatesTags: ["event"],
+      invalidatesTags: ["event", "operations"],
     }),
     getDateAvailability: builder.query({
       query: () => ({
         url: "/events/availability",
         method: "GET",
       }),
-      providesTags: ["event", "settings"],
+      providesTags: ["event", "settings", "operations"],
     }),
     updateEventStatusAdmin: builder.mutation({
       query: ({ id, status, allowMultipleOverride }) => ({
@@ -98,7 +98,7 @@ const eventApi = baseApi.injectEndpoints({
         method: "PATCH",
         body: { status, allowMultipleOverride },
       }),
-      invalidatesTags: ["event"],
+      invalidatesTags: ["event", "operations"],
     }),
     customCreateEvent: builder.mutation({
       query: (body) => ({
@@ -106,7 +106,7 @@ const eventApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["event", "user"],
+      invalidatesTags: ["event", "user", "operations"],
     }),
     checkVendorAvailability: builder.query({
       query: ({ date, serviceIds }: { date: string; serviceIds?: string[] }) => ({

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/redux/hook";
 import { logout } from "@/redux/features/auth/authSlice";
-import { useGetUserDashboardQuery } from "@/redux/features/user/userApi";
 import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
 import { useGetAllCategoriesQuery } from "@/redux/features/serviceCatalog/serviceCatalogApi";
 import { removeTokenCookie } from "@/redux/server/storeCookies";
@@ -54,9 +53,6 @@ export default function Navbar() {
   const { user, token } = useAppSelector((state) => state.auth);
 
   const isAuthenticated = Boolean(token && user);
-  const { data: dashboardRes } = useGetUserDashboardQuery(undefined, {
-    skip: !isAuthenticated,
-  });
   const { data: eventTypesRes } = useGetAllEventTypesQuery();
   const { data: serviceCategoriesRes } = useGetAllCategoriesQuery();
 
@@ -161,16 +157,6 @@ export default function Navbar() {
   }, [eventTypesRes, serviceCategoriesRes]);
 
   const avatarTheme = getAvatarTheme(user?.avatarColor);
-  const storageUsedMB = Number(
-    dashboardRes?.data?.stats?.storageUsedMB ?? user?.usedStorageMB ?? 0
-  );
-  const storageLimitMB = Number(
-    dashboardRes?.data?.stats?.storageLimitMB ?? 50
-  );
-  const storagePercent = Math.min(
-    100,
-    Math.round((storageUsedMB / (storageLimitMB || 1)) * 100)
-  );
 
   return (
     <>
@@ -364,25 +350,6 @@ export default function Navbar() {
                                 {user.organization}
                               </p>
                             )}
-                          </div>
-                        </div>
-
-                        {/* Mini Storage Bar */}
-                        <div className="mt-3.5 pt-3 border-t border-slate-200/60">
-                          <div className="flex items-center justify-between text-[11px] font-semibold mb-1.5">
-                            <span className="text-slate-600 flex items-center gap-1">
-                              <HardDrive className="w-3 h-3 text-[#7C3AED]" />
-                              Cloud Storage
-                            </span>
-                            <span className="text-[#7C3AED] font-bold">
-                              {storageUsedMB.toFixed(1)} / {storageLimitMB} MB
-                            </span>
-                          </div>
-                          <div className="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#F5B942]"
-                              style={{ width: `${storagePercent}%` }}
-                            />
                           </div>
                         </div>
 

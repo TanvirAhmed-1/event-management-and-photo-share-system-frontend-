@@ -130,18 +130,18 @@ export default function DashboardLayout({
   };
 
   const renderSidebarBody = (onNavigate?: () => void) => (
-    <div className="flex flex-col h-full justify-between p-4 sm:p-5 bg-white">
+    <div className="flex flex-col h-full justify-between p-4 bg-white">
       <div className="space-y-5">
-        {/* Interactive User Mini Profile Card */}
-        <div className="p-3.5 rounded-2xl bg-gradient-to-br from-purple-50/90 via-slate-50 to-amber-50/50 border border-slate-200/80 shadow-2xs">
-          <div className="flex items-start justify-between gap-2">
+        {/* Compact User Profile Card */}
+        <div className="p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/dashboard/profile"
               onClick={onNavigate}
-              className="flex items-center gap-3 min-w-0 flex-1 group"
+              className="flex items-center gap-2.5 min-w-0 flex-1 group"
             >
               <div
-                className={`w-11 h-11 rounded-xl ${avatarTheme.gradient} text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0`}
+                className={`w-10 h-10 rounded-xl ${avatarTheme.gradient} text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0`}
               >
                 {displayName.charAt(0).toUpperCase()}
               </div>
@@ -161,28 +161,25 @@ export default function DashboardLayout({
                 onNavigate?.();
                 setQuickEditOpen(true);
               }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-purple-50 border border-slate-200 hover:border-[#7C3AED]/40 text-[10px] font-bold text-[#7C3AED] transition shrink-0"
+              className="w-7 h-7 rounded-lg bg-white hover:bg-purple-50 border border-slate-200 hover:border-[#7C3AED]/40 flex items-center justify-center text-slate-500 hover:text-[#7C3AED] transition shrink-0"
               title="Quick edit profile"
             >
-              <Pencil className="w-2.5 h-2.5" />
-              <span>Edit</span>
+              <Pencil className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="mt-2.5 pt-2.5 border-t border-slate-200/60 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-purple-200 text-[#7C3AED] text-[9px] font-extrabold">
+          <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/80 text-[#7C3AED] text-[9px] font-extrabold tracking-wide">
               <Crown className="w-2.5 h-2.5 text-[#F5B942]" />
               <span>
                 {user?.role === "SUPER_ADMIN" ? "SUPER ADMIN" : "HOST PLANNER"}
               </span>
             </span>
-            <Link
-              href="/dashboard/profile"
-              onClick={onNavigate}
-              className="text-[10px] font-bold text-slate-500 hover:text-[#7C3AED]"
-            >
-              Manage →
-            </Link>
+            {packageInfo?.name && (
+              <span className="text-[10px] font-bold text-slate-500 truncate max-w-[90px]">
+                {packageInfo.name}
+              </span>
+            )}
           </div>
         </div>
 
@@ -200,10 +197,10 @@ export default function DashboardLayout({
                     key={item.href}
                     href={item.href}
                     onClick={onNavigate}
-                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all group ${
+                    className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all group ${
                       item.isActive
-                        ? "bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white shadow-md shadow-[#7C3AED]/20"
-                        : "text-slate-600 hover:bg-purple-50/80 hover:text-[#7C3AED]"
+                        ? "bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white shadow-sm shadow-[#7C3AED]/20"
+                        : "text-slate-600 hover:bg-slate-100/80 hover:text-[#172554]"
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -232,12 +229,12 @@ export default function DashboardLayout({
       </div>
 
       {/* Bottom Live Storage Card & Sign Out */}
-      <div className="space-y-3 pt-4 border-t border-slate-100">
+      <div className="space-y-2.5 pt-4 border-t border-slate-100">
         {hasActiveStorage ? (
           <Link
             href="/dashboard/storage"
             onClick={onNavigate}
-            className="block p-3.5 rounded-2xl bg-slate-50 hover:bg-purple-50/50 border border-slate-200/80 transition"
+            className="block p-3 rounded-2xl bg-slate-50 hover:bg-purple-50/60 border border-slate-200/80 transition"
           >
             <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
               <span className="text-[#172554] flex items-center gap-1.5 min-w-0">
@@ -246,7 +243,7 @@ export default function DashboardLayout({
                   {packageInfo?.name || "Service Storage"}
                 </span>
               </span>
-              <span className="text-[#7C3AED] shrink-0">{storagePercent}%</span>
+              <span className="text-[#7C3AED] font-extrabold shrink-0">{storagePercent}%</span>
             </div>
             <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
               <div
@@ -256,14 +253,14 @@ export default function DashboardLayout({
             </div>
             <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 mt-1.5">
               <span>{storageUsedMB.toFixed(1)} MB used</span>
-              <span>{formatQuota(storageLimitMB)} limit</span>
+              <span>{formatQuota(storageLimitMB)}</span>
             </div>
           </Link>
         ) : (
           <Link
             href="/services"
             onClick={onNavigate}
-            className="block p-3.5 rounded-2xl bg-amber-50/80 hover:bg-amber-50 border border-amber-200/90 transition space-y-1.5"
+            className="block p-3 rounded-2xl bg-amber-50/80 hover:bg-amber-50 border border-amber-200/90 transition space-y-1"
           >
             <div className="flex items-center justify-between text-[11px] font-extrabold">
               <span className="text-[#172554] flex items-center gap-1.5">
@@ -275,10 +272,10 @@ export default function DashboardLayout({
               </span>
             </div>
             <p className="text-[10px] text-slate-600 leading-snug">
-              Buy a Photo / AI Storage service or Event Package to unlock cloud uploads.
+              Unlock AI cloud photo uploads with a storage plan.
             </p>
             <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#7C3AED]">
-              <span>Buy Service to Unlock</span>
+              <span>Explore Plans</span>
               <ChevronRight className="w-3 h-3" />
             </span>
           </Link>
@@ -287,9 +284,9 @@ export default function DashboardLayout({
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-red-100 bg-red-50/50 hover:bg-red-50 text-red-600 text-xs font-bold transition"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 hover:border-red-200 bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs font-bold transition"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>
         </button>
       </div>
@@ -337,44 +334,40 @@ export default function DashboardLayout({
       </div>
 
       {/* Desktop Sticky Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-72 lg:flex-col lg:shrink-0 lg:sticky lg:top-20 lg:h-[calc(100vh-5rem)] border-r border-slate-200/80 bg-white overflow-y-auto">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 lg:sticky lg:top-20 lg:h-[calc(100vh-5rem)] border-r border-slate-200/80 bg-white overflow-y-auto">
         {renderSidebarBody()}
       </aside>
 
       {/* Right Content Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Workspace Status & Breadcrumb Bar */}
-        <div className="px-4 sm:px-6 lg:px-8 py-3.5 bg-white/85 backdrop-blur-md border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 lg:px-8 py-3 bg-white/90 backdrop-blur-md border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-bold text-slate-400">Host Workspace</span>
-            <span className="text-slate-300">/</span>
+            <span className="font-semibold text-slate-400">Host Workspace</span>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
             <span className="font-extrabold text-[#172554]">{activeLabel}</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] border border-purple-200/80 text-[10px] font-extrabold">
-              <Crown className="w-3 h-3 text-[#F5B942]" />
-              {user?.role === "SUPER_ADMIN" ? "SUPER ADMIN" : "HOST PLANNER"}
-            </span>
+          <div className="flex items-center gap-2">
             <Link
               href="/guest"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-purple-50 text-[11px] font-bold text-[#172554] hover:text-[#7C3AED] transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-purple-50 hover:border-purple-200 text-[11px] font-bold text-[#172554] hover:text-[#7C3AED] transition"
             >
               <ScanFace className="w-3.5 h-3.5 text-[#7C3AED]" />
-              <span>AI Scanner</span>
+              <span>Guest AI Portal</span>
             </Link>
             <Link
-              href="/dashboard/profile"
+              href="/packages"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#7C3AED] text-white text-[11px] font-bold transition"
             >
-              <User className="w-3.5 h-3.5" />
-              <span>Profile</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#F5B942]" />
+              <span>Browse Packages</span>
             </Link>
           </div>
         </div>
 
         {/* Child Page Content */}
-        <div className="flex-1 p-4 sm:p-6 lg:p-8 motion-preset-fade motion-duration-300">
+        <div className="flex-1 p-4 sm:p-6 lg:p-7 motion-preset-fade motion-duration-300">
           {children}
         </div>
       </div>

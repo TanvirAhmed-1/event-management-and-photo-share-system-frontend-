@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { setBlogsFilter } from "@/redux/features/admin/adminSlice";
 import {
   useGetAllBlogsQuery,
   useCreateBlogMutation,
@@ -35,8 +37,15 @@ export default function AdminBlogs() {
   const [togglePublish] = useTogglePublishBlogMutation();
   const [deleteBlog] = useDeleteBlogMutation();
 
-  const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const dispatch = useAppDispatch();
+  const { search, page: currentPage } = useAppSelector(
+    (state) => state.admin.blogsFilter
+  );
+  const setSearch = (val: string) =>
+    dispatch(setBlogsFilter({ search: val, page: 1 }));
+  const setCurrentPage = (page: number) =>
+    dispatch(setBlogsFilter({ page }));
+
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);

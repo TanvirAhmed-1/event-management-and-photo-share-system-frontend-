@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/redux/hook";
 import { logout } from "@/redux/features/auth/authSlice";
+import { resetAdminState } from "@/redux/features/admin/adminSlice";
+import { baseApi } from "@/redux/api/baseApi";
 import { removeTokenCookie } from "@/redux/server/storeCookies";
 import { getAvatarTheme } from "@/utils/avatarThemes";
 import QuickEditProfileSheet from "@/components/shared/QuickEditProfileSheet";
@@ -186,6 +188,8 @@ export default function AdminLayout({
   const handleLogout = async () => {
     setMobileSheetOpen(false);
     dispatch(logout());
+    dispatch(resetAdminState());
+    dispatch(baseApi.util.resetApiState());
     await removeTokenCookie();
     toast.success("Successfully logged out!");
     window.location.href = "/login";

@@ -218,10 +218,12 @@ export function SelectItem({
   value,
   children,
   className,
+  disabled = false,
 }: {
   value: string;
   children: React.ReactNode;
   className?: string;
+  disabled?: boolean;
 }) {
   const { value: selected, onValueChange, setOpen, registerLabel } =
     useContext(SelectContext);
@@ -237,15 +239,19 @@ export function SelectItem({
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={() => {
+        if (disabled) return;
         onValueChange(value);
         setOpen(false);
       }}
       className={cn(
-        "flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer",
-        isSelected
-          ? "bg-purple-50 text-[#7C3AED] font-bold"
-          : "text-slate-700 hover:bg-slate-50 hover:text-[#172554]",
+        "flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors",
+        disabled
+          ? "text-slate-400 bg-slate-50/70 opacity-60 cursor-not-allowed"
+          : isSelected
+            ? "bg-purple-50 text-[#7C3AED] font-bold cursor-pointer"
+            : "text-slate-700 hover:bg-slate-50 hover:text-[#172554] cursor-pointer",
         className
       )}
     >

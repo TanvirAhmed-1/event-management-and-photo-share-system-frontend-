@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,10 +10,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Briefcase, Trash2 } from "lucide-react";
+import { Briefcase, Lock, Trash2 } from "lucide-react";
+import { toUtcDateKey } from "@/components/ui/admin/schedule/scheduleUtils";
 import type { CrewFormState } from "./accountingUtils";
 
 interface DrilldownCrewSectionProps {
+  activeEvent?: any | null;
+  allEvents?: any[];
   assignments: any[];
   staffList: any[];
   crewForm: CrewFormState;
@@ -25,6 +28,8 @@ interface DrilldownCrewSectionProps {
 }
 
 export default function DrilldownCrewSection({
+  activeEvent,
+  allEvents = [],
   assignments,
   staffList,
   crewForm,
@@ -34,6 +39,25 @@ export default function DrilldownCrewSection({
   onDeleteAssignment,
   assigningCrew,
 }: DrilldownCrewSectionProps) {
+  const targetDateKey = toUtcDateKey(activeEvent?.eventDate);
+
+  const busyOnSameDateMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!activeEvent || !targetDateKey) return map;
+    for (const ev of allEvents) {
+      if (ev.id === activeEvent.id || ev.status === "CANCELLED") continue;
+      if (toUtcDateKey(ev.eventDate) !== targetDateKey) continue;
+      for (const a of ev.staffAssignments || []) {
+        const sId = a.staffMemberId || a.staffMember?.id;
+        if (sId && !map.has(sId)) map.set(sId, ev.title);
+      }
+    }
+    return map;
+  }, [activeEvent, allEvents, targetDateKey]);
+
+  const selectedConflict = crewForm.staffMemberId
+    ? busyOnSameDateMap.get(crewForm.staffMemberId)
+    : undefined;
   return (
     <div className="space-y-3">
       <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#172554] flex items-center gap-1.5">
@@ -118,11 +142,15 @@ export default function DrilldownCrewSection({
               <SelectValue placeholder="Choose Worker" />
             </SelectTrigger>
             <SelectContent>
-              {staffList.map((s: any) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.name} ({s.department})
-                </SelectItem>
-              ))}
+              {staffList.map((s: any) => {
+                const busyTitle = busyOnSameDateMap.get(s.id);
+                return (
+                  <SelectItem key={s.id} value={s.id} disabled={Boolean(busyTitle)}>
+                    {s.name} ({s.department})
+                    {busyTitle ? ` — Booked on ${busyTitle}` : ""}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
 
@@ -133,6 +161,14 @@ export default function DrilldownCrewSection({
             placeholder="Position on this event"
           />
         </div>
+        {selectedConflict && (
+          <p className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600">
+            <Lock className="w-3 h-3" />
+            <span>
+              Blocked: Already booked on &ldquo;{selectedConflict}&rdquo; for {targetDateKey}.
+            </span>
+          </p>
+        )}
         <div className="grid grid-cols-3 gap-2">
           <Input
             type="number"
@@ -158,7 +194,7 @@ export default function DrilldownCrewSection({
         </div>
         <button
           type="submit"
-          disabled={assigningCrew}
+          disabled={assigningCrew || Boolean(selectedConflict)}
           className="w-full py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-xs cursor-pointer disabled:opacity-50"
         >
           {assigningCrew ? "Assigning..." : "Add Worker & Recalculate Net Profit"}

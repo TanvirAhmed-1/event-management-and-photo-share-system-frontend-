@@ -10,7 +10,8 @@ import {
   useDeleteFoodItemMutation,
   FoodItem,
 } from "@/redux/features/food/foodApi";
-import { useAppSelector } from "@/redux/hook";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { setFoodFilter } from "@/redux/features/admin/adminSlice";
 import { ShieldAlert } from "lucide-react";
 import DeleteConfirmDialog from "@/components/shared/DeleteConfirmDialog";
 import { paginateItems } from "@/components/shared/TablePagination";
@@ -27,7 +28,23 @@ import {
 } from "./foodCatalogUtils";
 
 export default function AdminFoodCatalog() {
+  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const {
+    search,
+    categoryId: categoryFilter,
+    status: statusFilter,
+    page: currentPage,
+  } = useAppSelector((state) => state.admin.foodFilter);
+
+  const setSearch = (val: string) =>
+    dispatch(setFoodFilter({ search: val, page: 1 }));
+  const setCategoryFilter = (val: string) =>
+    dispatch(setFoodFilter({ categoryId: val, page: 1 }));
+  const setStatusFilter = (val: FoodStatusFilter) =>
+    dispatch(setFoodFilter({ status: val, page: 1 }));
+  const setCurrentPage = (page: number) =>
+    dispatch(setFoodFilter({ page }));
   const isAuthorized = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
   const {
@@ -42,11 +59,6 @@ export default function AdminFoodCatalog() {
   const [createFoodItem, { isLoading: isCreating }] = useCreateFoodItemMutation();
   const [updateFoodItem, { isLoading: isUpdating }] = useUpdateFoodItemMutation();
   const [deleteFoodItem] = useDeleteFoodItemMutation();
-
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState<FoodStatusFilter>("ALL");
-  const [currentPage, setCurrentPage] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FoodItem | null>(null);
