@@ -22,8 +22,12 @@ import {
   Star,
   Layers,
   Calculator,
+  Scale,
+  X,
 } from "lucide-react";
 import CreateEventSheet from "@/components/shared/CreateEventSheet";
+import PackageCompareModal from "@/components/shared/PackageCompareModal";
+import toast from "react-hot-toast";
 
 export default function PackagesPage() {
   const router = useRouter();
@@ -39,6 +43,8 @@ export default function PackagesPage() {
 
   const [selectedTypeSlug, setSelectedTypeSlug] = useState("all");
   const [calculatorGuests, setCalculatorGuests] = useState<number>(200);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardMode, setWizardMode] = useState<"PACKAGE" | "CUSTOM">("PACKAGE");
   const [wizardPackageId, setWizardPackageId] = useState<string | undefined>(
@@ -128,6 +134,34 @@ export default function PackagesPage() {
       typeSlug || (selectedTypeSlug !== "all" ? selectedTypeSlug : undefined)
     );
     setWizardOpen(true);
+  };
+
+  const toggleComparePackage = (pkgId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(pkgId)) {
+        return prev.filter((id) => id !== pkgId);
+      }
+      if (prev.length >= 3) {
+        toast.error("You can compare up to 3 packages side-by-side.");
+        return prev;
+      }
+      return [...prev, pkgId];
+    });
+  };
+
+  const comparedPackages = useMemo(
+    () => eventPackages.filter((pkg: any) => compareIds.includes(pkg.id)),
+    [eventPackages, compareIds]
+  );
+
+  const askAiAboutPackage = (pkg: any, estTotal: number) => {
+    window.dispatchEvent(
+      new CustomEvent("eventora:open-ai", {
+        detail: {
+          prompt: `Tell me about "${pkg.name}" (${pkg.eventType?.name || "Event"}) for ${calculatorGuests} guests (est. ৳${estTotal.toLocaleString()}). What services & food are included, and can you also suggest a custom alternative around this budget?`,
+        },
+      })
+    );
   };
 
   return (
@@ -439,26 +473,53 @@ export default function PackagesPage() {
                             </div>
                           </div>
 
-                          <div className="px-5 pb-5 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={() => openCustomBuilder(pkg.eventType?.slug)}
-                              className="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-[#7C3AED] text-slate-700 hover:text-[#7C3AED] text-xs font-bold transition flex items-center justify-center gap-1"
-                            >
-                              <Sliders className="w-3.5 h-3.5" />
-                              <span>Customize</span>
-                            </button>
+                          <div className="px-5 pb-5 pt-3 border-t border-slate-100 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => toggleComparePackage(pkg.id)}
+                                className={`flex-1 py-1.5 px-2.5 rounded-lg border text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                                  compareIds.includes(pkg.id)
+                                    ? "bg-[#172554] border-[#172554] text-white"
+                                    : "bg-slate-50 border-slate-200 text-slate-600 hover:border-[#7C3AED] hover:text-[#7C3AED]"
+                                }`}
+                              >
+                                <Scale className="w-3 h-3" />
+                                <span>
+                                  {compareIds.includes(pkg.id) ? "Comparing ✓" : "Compare"}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => askAiAboutPackage(pkg, estimatedTotal)}
+                                className="flex-1 py-1.5 px-2.5 rounded-lg border border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-[#6D28D9] text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"
+                              >
+                                <Sparkles className="w-3 h-3" />
+                                <span>Ask AI</span>
+                              </button>
+                            </div>
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openBookPackage(pkg.id, pkg.eventType?.slug)
-                              }
-                              className="py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1"
-                            >
-                              <span>Book Package</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openCustomBuilder(pkg.eventType?.slug)}
+                                className="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-[#7C3AED] text-slate-700 hover:text-[#7C3AED] text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer"
+                              >
+                                <Sliders className="w-3.5 h-3.5" />
+                                <span>Customize</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openBookPackage(pkg.id, pkg.eventType?.slug)
+                                }
+                                className="py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+                              >
+                                <span>Book Package</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       );
@@ -470,6 +531,58 @@ export default function PackagesPage() {
           </div>
         )}
       </div>
+
+      {/* Sticky Side-by-Side Comparison Bar */}
+      {compareIds.length > 0 && (
+        <div className="fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl rounded-2xl bg-[#172554]/95 backdrop-blur-md text-white px-4 py-3 shadow-2xl border border-purple-400/30 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-[#7C3AED] flex items-center justify-center shrink-0">
+              <Scale className="w-4 h-4 text-white" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold truncate">
+                {comparedPackages.map((p: any) => p.name).join(" vs ")}
+              </p>
+              <p className="text-[10px] text-purple-200">
+                {compareIds.length}/3 packages selected ({calculatorGuests} guests)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCompareIds([])}
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-purple-100 text-xs font-bold transition cursor-pointer"
+              title="Clear comparison"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompareOpen(true)}
+              className="px-4 py-2 rounded-xl bg-[#F5B942] hover:bg-[#eab308] text-[#172554] text-xs font-extrabold shadow transition cursor-pointer"
+            >
+              Compare Side-by-Side ({compareIds.length}/3)
+            </button>
+          </div>
+        </div>
+      )}
+
+      <PackageCompareModal
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+        packages={comparedPackages}
+        guestCount={calculatorGuests}
+        onRemove={(id) =>
+          setCompareIds((prev) => {
+            const next = prev.filter((item) => item !== id);
+            if (next.length === 0) setCompareOpen(false);
+            return next;
+          })
+        }
+        onBook={(pkgId, typeSlug) => openBookPackage(pkgId, typeSlug)}
+      />
 
       {/* Interactive Dual-Mode Event Booking Wizard */}
       <CreateEventSheet

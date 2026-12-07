@@ -14,20 +14,26 @@ function decodeJwt(token: string) {
         .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
         .join("")
     );
-    return JSON.parse(jsonPayload);
-  } catch (error) {
+    const parsed = JSON.parse(jsonPayload);
+    if (parsed?.exp && parsed.exp * 1000 < Date.now()) {
+      return null;
+    }
+    return parsed;
+  } catch {
     return null;
   }
 }
 
 export function proxy(req: NextRequest) {
   const token = req.cookies.get("token")?.value;
+  const session = token ? decodeJwt(token) : null;
   const { pathname } = req.nextUrl;
 
-  // Always allow static public assets & files with extensions
+  // Always allow static public assets, API routes, & files with extensions
   if (
     pathname.startsWith("/images") ||
     pathname.startsWith("/_next") ||
+    pathname.startsWith("/api/chat") ||
     pathname.includes(".")
   ) {
     return NextResponse.next();
@@ -67,23 +73,22 @@ export function proxy(req: NextRequest) {
     contactPage ||
     guidePage;
 
-  // If trying to access private page without being authenticated
-  if (!token && !isPublicRoute) {
+  // If trying to access private page without a valid non-expired session
+  if (!session && !isPublicRoute) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
-  // If logged in and attempting to visit Auth pages (login, register)
-  if (token && (isLoginPage || isRegisterPage)) {
+  // If logged in with a valid session and attempting to visit Auth pages (login, register)
+  if (session && (isLoginPage || isRegisterPage)) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 
   // Admin & Super Admin Route Protection: Only allow access if role in token is ADMIN or SUPER_ADMIN
   if (pathname.startsWith("/admin")) {
-    if (!token) {
+    if (!session) {
       return NextResponse.redirect(new URL("/login", req.url));
     }
-    const decoded = decodeJwt(token);
-    if (!decoded || (decoded.role !== "SUPER_ADMIN" && decoded.role !== "ADMIN")) {
+    if (session.role !== "SUPER_ADMIN" && session.role !== "ADMIN") {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
   }

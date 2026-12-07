@@ -23,6 +23,7 @@ import {
   MapPin,
   Receipt,
   Pencil,
+  QrCode,
 } from "lucide-react";
 import {
   Sheet,
@@ -34,6 +35,7 @@ import {
 import FileUpload from "@/components/FileUpload";
 import DeleteConfirmDialog from "@/components/shared/DeleteConfirmDialog";
 import CreateEventSheet from "@/components/shared/CreateEventSheet";
+import EventInvoiceAndQrModal from "@/components/shared/EventInvoiceAndQrModal";
 import toast from "react-hot-toast";
 import Link from "next/link";
 
@@ -50,6 +52,8 @@ export default function EventDetail() {
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [editBookingOpen, setEditBookingOpen] = useState(false);
+  const [docModalOpen, setDocModalOpen] = useState(false);
+  const [docModalTab, setDocModalTab] = useState<"invoice" | "qr">("invoice");
 
   const event = eventResponse?.data || null;
   const photos = photosResponse?.data || [];
@@ -193,6 +197,30 @@ export default function EventDetail() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setDocModalTab("invoice");
+                setDocModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#172554] text-xs font-bold transition shadow-2xs cursor-pointer"
+            >
+              <Receipt className="w-3.5 h-3.5 text-[#7C3AED]" />
+              <span>Invoice (PDF)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDocModalTab("qr");
+                setDocModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition shadow-2xs cursor-pointer"
+            >
+              <QrCode className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Guest QR Standee</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setEditBookingOpen(true)}
@@ -479,6 +507,13 @@ export default function EventDetail() {
           onCreated={() => {
             refetchEvent();
           }}
+        />
+
+        <EventInvoiceAndQrModal
+          open={docModalOpen}
+          onOpenChange={setDocModalOpen}
+          initialTab={docModalTab}
+          event={event}
         />
       </div>
   );

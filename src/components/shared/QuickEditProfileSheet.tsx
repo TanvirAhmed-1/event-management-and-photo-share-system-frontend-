@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAppDispatch, useAppSelector } from "@/redux/hook";
 import { updateUserProfile } from "@/redux/features/auth/authSlice";
+import { useUpdateMyProfileMutation } from "@/redux/features/user/userApi";
 import { AVATAR_THEMES, getAvatarTheme } from "@/utils/avatarThemes";
 import {
   Sheet,
@@ -32,6 +33,7 @@ export default function QuickEditProfileSheet({
 }: QuickEditProfileSheetProps) {
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
+  const [updateMyProfile] = useUpdateMyProfileMutation();
 
   const [form, setForm] = useState({
     name: "",
@@ -57,22 +59,34 @@ export default function QuickEditProfileSheet({
     user.role === "SUPER_ADMIN" ? "/admin/profile" : "/dashboard/profile";
   const theme = getAvatarTheme(form.avatarColor);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) {
       toast.error("Name cannot be empty");
       return;
     }
-    dispatch(
-      updateUserProfile({
+    try {
+      await updateMyProfile({
         name: form.name.trim(),
-        phone: form.phone.trim(),
-        organization: form.organization.trim(),
-        avatarColor: form.avatarColor,
-      })
-    );
-    toast.success("Profile updated!");
-    onOpenChange(false);
+        ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
+      }).unwrap();
+
+      dispatch(
+        updateUserProfile({
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          organization: form.organization.trim(),
+          avatarColor: form.avatarColor,
+        })
+      );
+      toast.success("Profile updated and saved!");
+      onOpenChange(false);
+    } catch (err: unknown) {
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        "Failed to update profile.";
+      toast.error(msg);
+    }
   };
 
   return (

@@ -1,4 +1,4 @@
-import AdminPackages from "@/components/ui/admin/AdminPackages";
+import AdminPackages from "@/components/ui/admin/packages/AdminPackages";
 
 /**
  * Super Admin child route for managing cloud storage tiers and quotas.

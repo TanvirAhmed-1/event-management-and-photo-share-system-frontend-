@@ -10,7 +10,7 @@ import GlassCard from "@/components/shared/GlassCard";
 const getImageUrl = (url?: string) => {
   if (!url) return undefined;
   if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
-  const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5050/api";
+  const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
   const root = base.replace(/\/api$/, "");
   return `${root}/${url.replace(/^\//, "")}`;
 };

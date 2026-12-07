@@ -1,4 +1,4 @@
-import AdminEvents from "@/components/ui/admin/AdminEvents";
+import AdminEvents from "@/components/ui/admin/events/AdminEvents";
 
 /**
  * Super Admin child route for inspecting platform events and bookings.

@@ -1,4 +1,4 @@
-import AdminEventTypes from "@/components/ui/admin/AdminEventTypes";
+import AdminEventTypes from "@/components/ui/admin/event-types/AdminEventTypes";
 
 /**
  * Super Admin child route for managing dynamic event type categories.

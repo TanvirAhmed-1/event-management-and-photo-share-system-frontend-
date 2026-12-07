@@ -56,11 +56,13 @@ export default function DashboardLayout({
   const storageUsedMB = Number(
     dashboardStats?.storageUsedMB ?? user?.usedStorageMB ?? 0
   );
-  const storageLimitMB = Number(dashboardStats?.storageLimitMB ?? 50);
-  const storagePercent = Math.min(
-    100,
-    Math.round((storageUsedMB / (storageLimitMB || 1)) * 100)
-  );
+  const storageLimitMB = Number(dashboardStats?.storageLimitMB ?? 0);
+  const hasActiveStorage = storageLimitMB > 0;
+  const storagePercent = hasActiveStorage
+    ? Math.min(100, Math.round((storageUsedMB / storageLimitMB) * 100))
+    : 0;
+  const formatQuota = (mb: number) =>
+    mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb.toFixed(0)} MB`;
 
   const displayName =
     user?.name || dashboardRes?.data?.profile?.name || "Eventora Host";
@@ -231,31 +233,56 @@ export default function DashboardLayout({
 
       {/* Bottom Live Storage Card & Sign Out */}
       <div className="space-y-3 pt-4 border-t border-slate-100">
-        <Link
-          href="/dashboard/storage"
-          onClick={onNavigate}
-          className="block p-3.5 rounded-2xl bg-slate-50 hover:bg-purple-50/50 border border-slate-200/80 transition"
-        >
-          <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
-            <span className="text-[#172554] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#7C3AED]" />
-              <span className="truncate">
-                {packageInfo?.name || "Cloud Storage"}
+        {hasActiveStorage ? (
+          <Link
+            href="/dashboard/storage"
+            onClick={onNavigate}
+            className="block p-3.5 rounded-2xl bg-slate-50 hover:bg-purple-50/50 border border-slate-200/80 transition"
+          >
+            <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
+              <span className="text-[#172554] flex items-center gap-1.5 min-w-0">
+                <Sparkles className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+                <span className="truncate">
+                  {packageInfo?.name || "Service Storage"}
+                </span>
               </span>
+              <span className="text-[#7C3AED] shrink-0">{storagePercent}%</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#F5B942] transition-all duration-500"
+                style={{ width: `${storagePercent}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 mt-1.5">
+              <span>{storageUsedMB.toFixed(1)} MB used</span>
+              <span>{formatQuota(storageLimitMB)} limit</span>
+            </div>
+          </Link>
+        ) : (
+          <Link
+            href="/services"
+            onClick={onNavigate}
+            className="block p-3.5 rounded-2xl bg-amber-50/80 hover:bg-amber-50 border border-amber-200/90 transition space-y-1.5"
+          >
+            <div className="flex items-center justify-between text-[11px] font-extrabold">
+              <span className="text-[#172554] flex items-center gap-1.5">
+                <HardDrive className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span>No Active Storage</span>
+              </span>
+              <span className="px-1.5 py-0.5 rounded-md bg-white border border-amber-200 text-amber-700 text-[9px] font-extrabold">
+                0 MB
+              </span>
+            </div>
+            <p className="text-[10px] text-slate-600 leading-snug">
+              Buy a Photo / AI Storage service or Event Package to unlock cloud uploads.
+            </p>
+            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#7C3AED]">
+              <span>Buy Service to Unlock</span>
+              <ChevronRight className="w-3 h-3" />
             </span>
-            <span className="text-[#7C3AED]">{storagePercent}%</span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#F5B942] transition-all duration-500"
-              style={{ width: `${storagePercent}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 mt-1.5">
-            <span>{storageUsedMB.toFixed(1)} MB used</span>
-            <span>{storageLimitMB} MB limit</span>
-          </div>
-        </Link>
+          </Link>
+        )}
 
         <button
           type="button"

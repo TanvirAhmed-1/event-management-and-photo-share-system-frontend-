@@ -31,7 +31,6 @@ const authSlice = createSlice({
       const { user, token } = action.payload;
       state.user = user;
       state.token = token;
-      console.log("Login Redux Slice updated:", action.payload);
     },
     logout: (state) => {
       state.user = null;

@@ -20,6 +20,14 @@ import {
   Loader2,
   AlertCircle,
   Minimize2,
+  ArrowRight,
+  LayoutDashboard,
+  Package,
+  Wrench,
+  ScanFace,
+  CalendarHeart,
+  ExternalLink,
+  Compass,
 } from "lucide-react";
 
 /**
@@ -163,16 +171,190 @@ const QUICK_PROMPTS = [
 ];
 
 /**
- * Safely renders inline markdown: **bold**, `code`, and [Label](url) links
- * supporting https://, /internal-routes, mailto:, and tel:.
+ * Returns a contextual Lucide icon for an Eventora route or external URL.
+ */
+function getActionIcon(href: string) {
+  if (href.startsWith("/dashboard")) {
+    return <LayoutDashboard className="w-4 h-4 shrink-0" />;
+  }
+  if (href.startsWith("/events")) {
+    return <CalendarHeart className="w-4 h-4 shrink-0" />;
+  }
+  if (href.startsWith("/packages")) {
+    return <Package className="w-4 h-4 shrink-0" />;
+  }
+  if (href.startsWith("/services")) {
+    return <Wrench className="w-4 h-4 shrink-0" />;
+  }
+  if (href.startsWith("/guest")) {
+    return <ScanFace className="w-4 h-4 shrink-0" />;
+  }
+  if (href.startsWith("http")) {
+    return <ExternalLink className="w-4 h-4 shrink-0" />;
+  }
+  return <Compass className="w-4 h-4 shrink-0" />;
+}
+
+/**
+ * Maps raw internal route paths to human-friendly button labels as a safety net
+ * in case a raw path appears inside inline code backticks.
+ */
+function getFriendlyRouteLabel(route: string): string | null {
+  const clean = route.trim().split("?")[0].replace(/\/+$/, "") || "/";
+  const routeLabels: Record<string, string> = {
+    "/": "Go to Home",
+    "/dashboard": "Open Organizer Dashboard",
+    "/events": "Explore Event Categories",
+    "/events/wedding": "Explore Wedding Packages",
+    "/packages": "View Event Packages",
+    "/services": "Browse All Services",
+    "/guest": "Open AI Photo Finder",
+  };
+  if (routeLabels[clean]) {
+    return routeLabels[clean];
+  }
+  if (clean.startsWith("/events/")) {
+    const slug = clean.replace("/events/", "");
+    const title = slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, " ");
+    return `Explore ${title} Events`;
+  }
+  if (clean.startsWith("/dashboard/")) {
+    return "Open Organizer Dashboard";
+  }
+  return null;
+}
+
+/**
+ * Extracts a standalone CTA action link line (e.g. `👉 [Label](/route)` or
+ * `- **[Label](/route)**`) so it can be rendered as a clickable action button.
+ */
+function extractStandaloneAction(
+  line: string
+): { label: string; href: string } | null {
+  const stripped = line
+    .replace(/^(?:[-*•]\s+|\d+[.)]\s+)/, "")
+    .trim();
+
+  const bracketIdx = stripped.indexOf("[");
+  if (bracketIdx > 0) {
+    const prefix = stripped.slice(0, bracketIdx).replace(/\*/g, "").trim();
+    // Only allow emojis/symbols/arrows before the bracket, never prose words
+    if (/[A-Za-z0-9\u0980-\u09FF]/.test(prefix)) {
+      return null;
+    }
+  }
+
+  const candidate = bracketIdx >= 0 ? stripped.slice(bracketIdx) : stripped;
+  const match = candidate.match(
+    /^\[([^\]]+)\]\(((?:https?:\/\/|\/|mailto:|tel:)[^)]+)\)(?:\*\*)?[.!]*$/
+  );
+  if (!match) return null;
+
+  const label = match[1].replace(/\*\*/g, "").trim();
+  const href = match[2].trim();
+  if (!label || !href) return null;
+  return { label, href };
+}
+
+/**
+ * Tactile full-width CTA action button rendered for standalone navigation links.
+ */
+function ChatActionButton({
+  label,
+  href,
+  variant,
+  onNavigate,
+}: {
+  label: string;
+  href: string;
+  variant: "primary" | "secondary";
+  onNavigate?: () => void;
+}) {
+  const isInternal = href.startsWith("/");
+  const className =
+    variant === "primary"
+      ? "group w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] text-white font-bold text-[12px] shadow-md shadow-[#7C3AED]/20 hover:shadow-lg hover:shadow-[#7C3AED]/30 active:scale-[0.98] transition-all cursor-pointer no-underline"
+      : "group w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-purple-50/90 hover:bg-purple-100 text-[#172554] hover:text-[#6D28D9] border border-purple-200/90 font-bold text-[12px] active:scale-[0.98] transition-all cursor-pointer no-underline";
+
+  const content = (
+    <>
+      <span className="flex items-center gap-2 min-w-0">
+        {getActionIcon(href)}
+        <span className="leading-snug text-left">{label}</span>
+      </span>
+      <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+    </>
+  );
+
+  if (isInternal) {
+    return (
+      <Link href={href} onClick={onNavigate} className={className}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <a
+      href={href}
+      target={href.startsWith("http") ? "_blank" : undefined}
+      rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+      className={className}
+    >
+      {content}
+    </a>
+  );
+}
+
+/**
+ * Safely renders inline markdown: **bold**, `code`, **[Label](url)**, and
+ * [Label](url) links supporting https://, /internal-routes, mailto:, and tel:.
  */
 function renderInlineMarkdown(text: string, onNavigate?: () => void): React.ReactNode[] {
   const tokenRegex =
-    /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/|mailto:|tel:)[^)]+\))/g;
+    /(\*\*\[[^\]]+\]\((?:https?:\/\/|\/|mailto:|tel:)[^)]+\)\*\*|\[[^\]]+\]\((?:https?:\/\/|\/|mailto:|tel:)[^)]+\)|\*\*[^*]+\*\*|`[^`]+`)/g;
   const parts = text.split(tokenRegex);
+
+  const inlinePillClass =
+    "inline-flex items-center gap-1 align-middle mx-0.5 px-2.5 py-0.5 rounded-full bg-purple-50 hover:bg-[#7C3AED] text-[#6D28D9] hover:text-white border border-purple-200/90 font-bold text-[11px] leading-tight transition-all no-underline cursor-pointer";
 
   return parts.map((segment, idx) => {
     if (!segment) return null;
+
+    const boldLinkMatch = segment.match(/^\*\*\[([^\]]+)\]\(([^)]+)\)\*\*$/);
+    const plainLinkMatch = segment.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    const linkMatch = boldLinkMatch || plainLinkMatch;
+
+    if (linkMatch) {
+      const label = linkMatch[1].replace(/\*\*/g, "").trim();
+      const href = linkMatch[2].trim();
+      const isInternal = href.startsWith("/");
+      if (isInternal) {
+        return (
+          <Link
+            key={idx}
+            href={href}
+            onClick={onNavigate}
+            className={inlinePillClass}
+          >
+            <span>{label}</span>
+            <ArrowRight className="w-2.5 h-2.5 shrink-0" />
+          </Link>
+        );
+      }
+      return (
+        <a
+          key={idx}
+          href={href}
+          target={href.startsWith("http") ? "_blank" : undefined}
+          rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+          className={inlinePillClass}
+        >
+          <span>{label}</span>
+          <ArrowRight className="w-2.5 h-2.5 shrink-0" />
+        </a>
+      );
+    }
 
     if (segment.startsWith("**") && segment.endsWith("**")) {
       return (
@@ -183,42 +365,28 @@ function renderInlineMarkdown(text: string, onNavigate?: () => void): React.Reac
     }
 
     if (segment.startsWith("`") && segment.endsWith("`")) {
+      const inner = segment.slice(1, -1);
+      const routeLabel = inner.startsWith("/") ? getFriendlyRouteLabel(inner) : null;
+      if (routeLabel) {
+        return (
+          <Link
+            key={idx}
+            href={inner.trim()}
+            onClick={onNavigate}
+            className={inlinePillClass}
+          >
+            <span>{routeLabel}</span>
+            <ArrowRight className="w-2.5 h-2.5 shrink-0" />
+          </Link>
+        );
+      }
       return (
         <code
           key={idx}
           className="px-1.5 py-0.5 rounded bg-purple-100/80 text-[#6D28D9] font-mono text-[11px] font-semibold"
         >
-          {segment.slice(1, -1)}
+          {inner}
         </code>
-      );
-    }
-
-    const linkMatch = segment.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (linkMatch) {
-      const [, label, href] = linkMatch;
-      const isInternal = href.startsWith("/");
-      if (isInternal) {
-        return (
-          <Link
-            key={idx}
-            href={href}
-            onClick={onNavigate}
-            className="inline-flex items-center font-bold text-[#7C3AED] underline decoration-[#7C3AED]/40 underline-offset-2 hover:text-[#5B21B6] transition-colors"
-          >
-            {label}
-          </Link>
-        );
-      }
-      return (
-        <a
-          key={idx}
-          href={href}
-          target={href.startsWith("http") ? "_blank" : undefined}
-          rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
-          className="inline-flex items-center font-bold text-[#7C3AED] underline decoration-[#7C3AED]/40 underline-offset-2 hover:text-[#5B21B6] transition-colors"
-        >
-          {label}
-        </a>
       );
     }
 
@@ -228,7 +396,7 @@ function renderInlineMarkdown(text: string, onNavigate?: () => void): React.Reac
 
 /**
  * Renders structured assistant markdown text with bullet lists, numbered lists,
- * headings, and clean paragraph spacing.
+ * headings, clickable action button groups, and clean paragraph spacing.
  */
 function FormattedMessageText({
   text,
@@ -246,6 +414,7 @@ function FormattedMessageText({
   const lines = text.split("\n");
   const blocks: React.ReactNode[] = [];
   let listItems: { ordered: boolean; items: React.ReactNode[] } | null = null;
+  let pendingActions: Array<{ label: string; href: string }> = [];
 
   const flushList = (key: string) => {
     if (!listItems) return;
@@ -273,12 +442,40 @@ function FormattedMessageText({
     listItems = null;
   };
 
+  const flushActions = (key: string) => {
+    if (pendingActions.length === 0) return;
+    const actionsToRender = [...pendingActions];
+    pendingActions = [];
+    blocks.push(
+      <div key={key} className="flex flex-col gap-2 my-2.5">
+        {actionsToRender.map((action, idx) => (
+          <ChatActionButton
+            key={`${action.href}-${idx}`}
+            label={action.label}
+            href={action.href}
+            variant={idx === 0 ? "primary" : "secondary"}
+            onNavigate={onNavigate}
+          />
+        ))}
+      </div>
+    );
+  };
+
   lines.forEach((rawLine, index) => {
     const line = rawLine.trim();
     if (!line) {
       flushList(`list-${index}`);
       return;
     }
+
+    const standaloneAction = extractStandaloneAction(line);
+    if (standaloneAction) {
+      flushList(`list-before-action-${index}`);
+      pendingActions.push(standaloneAction);
+      return;
+    }
+
+    flushActions(`actions-before-${index}`);
 
     const bulletMatch = line.match(/^[-*•]\s+(.+)$/);
     if (bulletMatch) {
@@ -320,6 +517,7 @@ function FormattedMessageText({
   });
 
   flushList("list-final");
+  flushActions("actions-final");
 
   return <div className="space-y-0.5">{blocks}</div>;
 }
@@ -364,6 +562,21 @@ export default function AIChatWidget() {
       setTimeout(() => inputRef.current?.focus(), 120);
     }
   }, [isOpen]);
+
+  // Allow any button across Eventora (Packages, Dashboard, Services) to launch AI with a contextual prompt
+  useEffect(() => {
+    const handleOpenAi = (event: Event) => {
+      const customEvent = event as CustomEvent<{ prompt?: string }>;
+      setIsOpen(true);
+      const nextPrompt = customEvent.detail?.prompt?.trim();
+      if (nextPrompt && !isBusy) {
+        void sendMessage({ text: nextPrompt });
+      }
+    };
+
+    window.addEventListener("eventora:open-ai", handleOpenAi);
+    return () => window.removeEventListener("eventora:open-ai", handleOpenAi);
+  }, [isBusy, sendMessage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

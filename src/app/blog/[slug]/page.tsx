@@ -7,6 +7,18 @@ import { ArrowLeft, Calendar, Clock, Tag, User } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
+/**
+ * Strips executable tags, inline event handlers, and javascript: URIs
+ * from rich HTML blog content before rendering.
+ */
+function sanitizeBlogHtml(html: string): string {
+  return html
+    .replace(/<(script|style|iframe|object|embed|form|input|button)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(script|style|iframe|object|embed|meta|link|base)[^>]*\/?>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+}
+
 async function fetchBlog(slug: string) {
   try {
     const res = await fetch(`${API_URL}/blogs/${encodeURIComponent(slug)}`, {
@@ -141,7 +153,7 @@ export default async function BlogDetailPage({
         {/* Rendered TipTap HTML Content */}
         <div
           className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-10 shadow-xs text-slate-700 leading-relaxed space-y-4 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:text-[#172554] [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-[#172554] [&_h3]:mt-5 [&_h3]:mb-2 [&_p]:text-sm sm:[&_p]:text-base [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1.5 [&_blockquote]:border-l-4 [&_blockquote]:border-[#7C3AED] [&_blockquote]:bg-purple-50/50 [&_blockquote]:py-2 [&_blockquote]:px-4 [&_blockquote]:rounded-r-xl [&_blockquote]:italic [&_a]:text-[#7C3AED] [&_a]:underline [&_img]:rounded-2xl [&_img]:my-6 [&_pre]:bg-slate-900 [&_pre]:text-slate-100 [&_pre]:p-4 [&_pre]:rounded-2xl [&_pre]:overflow-x-auto"
-          dangerouslySetInnerHTML={{ __html: post.content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(post.content || "") }}
         />
 
         {Array.isArray(post.tags) && post.tags.length > 0 && (

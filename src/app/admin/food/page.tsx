@@ -1,4 +1,4 @@
-import AdminFoodCatalog from "@/components/ui/admin/AdminFoodCatalog";
+import AdminFoodCatalog from "@/components/ui/admin/food/AdminFoodCatalog";
 
 /**
  * Super Admin child route for managing food and catering menu packages.

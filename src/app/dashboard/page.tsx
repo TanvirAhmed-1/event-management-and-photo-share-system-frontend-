@@ -40,13 +40,13 @@ export default function Dashboard() {
 
   const dashboardData = dashboardResponse?.data || {
     profile: { name: "Organizer" },
-    packageInfo: { name: "Free Plan", storageLimitMB: 50 },
+    packageInfo: null,
     stats: {
       totalEvents: 0,
       totalPhotos: 0,
-      storageLimitMB: 50,
+      storageLimitMB: 0,
       storageUsedMB: 0,
-      remainingStorageMB: 50,
+      remainingStorageMB: 0,
     },
   };
 
@@ -74,14 +74,17 @@ export default function Dashboard() {
     }
   };
 
-  const percentUsed = Math.min(
-    100,
-    Math.round(
-      ((dashboardData.stats.storageUsedMB || 0) /
-        (dashboardData.stats.storageLimitMB || 1)) *
-        100
-    )
-  );
+  const hasActiveStorage = Number(dashboardData.stats.storageLimitMB || 0) > 0;
+  const percentUsed = hasActiveStorage
+    ? Math.min(
+        100,
+        Math.round(
+          ((dashboardData.stats.storageUsedMB || 0) /
+            dashboardData.stats.storageLimitMB) *
+            100
+        )
+      )
+    : 0;
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-8 motion-preset-slide-up-sm motion-preset-fade motion-duration-500">
@@ -108,6 +111,24 @@ export default function Dashboard() {
             <User className="w-4 h-4 text-[#7C3AED]" />
             <span>Profile</span>
           </Link>
+
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("eventora:open-ai", {
+                  detail: {
+                    prompt:
+                      "Amar budget ebong guest count onujayi ekta custom event plan baniye dao.",
+                  },
+                })
+              )
+            }
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 text-[#F5B942]" />
+            <span>Plan with AI Concierge</span>
+          </button>
 
           <button
             onClick={() => {
@@ -183,7 +204,17 @@ export default function Dashboard() {
           </div>
           <div className="flex justify-between text-[11px] font-semibold text-slate-400 mt-2">
             <span>{(dashboardData.stats.storageUsedMB || 0).toFixed(1)} MB</span>
-            <span>{dashboardData.stats.storageLimitMB} MB Limit</span>
+            {hasActiveStorage ? (
+              <span>
+                {dashboardData.stats.storageLimitMB >= 1024
+                  ? `${(dashboardData.stats.storageLimitMB / 1024).toFixed(1)} GB Limit`
+                  : `${dashboardData.stats.storageLimitMB} MB Limit`}
+              </span>
+            ) : (
+              <Link href="/services" className="text-[#7C3AED] font-bold hover:underline">
+                0 MB — Buy service to unlock →
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -223,7 +254,7 @@ export default function Dashboard() {
                 Upgrade Storage
               </div>
               <div className="text-[11px] text-slate-500">
-                {dashboardData.packageInfo?.name || "Active Plan"}
+                {dashboardData.packageInfo?.name || "Buy service to unlock"}
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import AdminBlogs from "@/components/ui/admin/AdminBlogs";
+import AdminBlogs from "@/components/ui/admin/blogs/AdminBlogs";
 
 export default function AdminBlogsPage() {
   return (

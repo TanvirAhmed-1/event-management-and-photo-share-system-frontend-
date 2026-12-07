@@ -1,4 +1,4 @@
-import AdminUsers from "@/components/ui/admin/AdminUsers";
+import AdminUsers from "@/components/ui/admin/users/AdminUsers";
 
 /**
  * Super Admin child route for managing organizer accounts and active status.

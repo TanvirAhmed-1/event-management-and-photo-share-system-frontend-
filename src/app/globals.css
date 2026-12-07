@@ -176,3 +176,32 @@ h1, h2, h3, h4, h5, h6 {
 .animate-ai-float {
   animation: aiFloatBounce 3s ease-in-out infinite;
 }
+
+/* Clean A4 PDF / Print Isolation for Eventora Invoices & Table QR Standees */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .eventora-print-area,
+  .eventora-print-area * {
+    visibility: visible !important;
+  }
+  .eventora-print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 16px !important;
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

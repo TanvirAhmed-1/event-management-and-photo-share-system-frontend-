@@ -1,4 +1,4 @@
-import AdminServices from "@/components/ui/admin/AdminServices";
+import AdminServices from "@/components/ui/admin/services/AdminServices";
 
 /**
  * Super Admin child route for managing the event services catalog.

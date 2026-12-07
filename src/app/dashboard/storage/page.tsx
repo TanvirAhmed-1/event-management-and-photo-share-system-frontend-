@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   useGetUserDashboardQuery,
   useSelectPackageMutation,
@@ -15,6 +16,10 @@ import {
   Sparkles,
   ShieldCheck,
   Calendar,
+  Wrench,
+  Package as PackageIcon,
+  ArrowRight,
+  Lock,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -31,20 +36,27 @@ export default function DashboardStoragePage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const dashboardData = dashboardRes?.data || {
-    packageInfo: { id: "", name: "Free Plan", storageLimitMB: 50, price: 0 },
+    packageInfo: null,
     stats: {
-      storageLimitMB: 50,
+      storageLimitMB: 0,
       storageUsedMB: 0,
-      remainingStorageMB: 50,
+      remainingStorageMB: 0,
+      hasActiveStorage: false,
     },
+    storageSources: [],
   };
 
-  const packages = packagesRes?.data || [];
+  const packages = (packagesRes?.data || []).filter((p: any) => Number(p.price || 0) > 0);
+  const storageSources: Array<{ label: string; storageMB: number; source: string }> =
+    dashboardData.storageSources || [];
   const activePackageId = dashboardData.packageInfo?.id;
   const usedMB = Number(dashboardData.stats?.storageUsedMB || 0);
-  const limitMB = Number(dashboardData.stats?.storageLimitMB || 50);
+  const limitMB = Number(dashboardData.stats?.storageLimitMB || 0);
+  const hasActiveStorage = limitMB > 0;
   const remainingMB = Math.max(0, limitMB - usedMB);
-  const percentUsed = Math.min(100, Math.round((usedMB / (limitMB || 1)) * 100));
+  const percentUsed = hasActiveStorage
+    ? Math.min(100, Math.round((usedMB / limitMB) * 100))
+    : 0;
 
   const formatCapacity = (mb: number) =>
     mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`;
@@ -53,7 +65,7 @@ export default function DashboardStoragePage() {
     setUpdatingId(pkg.id);
     try {
       await selectPackage({ packageId: pkg.id }).unwrap();
-      dispatch(updateUserPackage(pkg.id));
+      dispatch(updateUserPackage({ packageId: pkg.id }));
       toast.success(`Switched to ${pkg.name} plan!`);
       refetchDashboard();
     } catch (err: any) {
@@ -82,20 +94,73 @@ export default function DashboardStoragePage() {
       {/* Current Usage Banner */}
       <div className="bg-gradient-to-br from-[#172554] via-[#1E1B4B] to-[#3B0764] rounded-3xl p-6 sm:p-8 text-white shadow-xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-amber-300">
-              <Sparkles className="w-3.5 h-3.5" />
-              Active Plan: {dashboardData.packageInfo?.name || "Starter Free"}
+              {hasActiveStorage ? (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Active Storage: {dashboardData.packageInfo?.name || "Service Storage"}</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>No Active Cloud Storage (0 MB Free Tier)</span>
+                </>
+              )}
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold">
-              {formatCapacity(usedMB)}{" "}
-              <span className="text-base font-normal text-purple-200">
-                of {formatCapacity(limitMB)} used ({percentUsed}%)
-              </span>
-            </h2>
-            <p className="text-xs text-purple-200/90 max-w-xl">
-              {formatCapacity(remainingMB)} remaining for upcoming uploads and AI face embedding indexes.
-            </p>
+
+            {hasActiveStorage ? (
+              <>
+                <h2 className="text-2xl sm:text-3xl font-extrabold">
+                  {formatCapacity(usedMB)}{" "}
+                  <span className="text-base font-normal text-purple-200">
+                    of {formatCapacity(limitMB)} used ({percentUsed}%)
+                  </span>
+                </h2>
+                <p className="text-xs text-purple-200/90 max-w-xl">
+                  {formatCapacity(remainingMB)} remaining for upcoming uploads and AI face embedding indexes.
+                </p>
+                {storageSources.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {storageSources.map((src, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-semibold text-purple-100"
+                      >
+                        <Check className="w-3 h-3 text-emerald-400" />
+                        {src.label} (+{formatCapacity(src.storageMB)})
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <h2 className="text-2xl sm:text-3xl font-extrabold">
+                  Purchase a Service or Package to Unlock Storage
+                </h2>
+                <p className="text-xs text-purple-200/90 max-w-xl">
+                  Eventora does not include free storage. Book any Curated Event Package, AI Photo Storage service, Photography service, or select a paid storage tier below to enable photo uploads.
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  <Link
+                    href="/services"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F5B942] hover:bg-[#eab308] text-[#172554] text-xs font-extrabold transition"
+                  >
+                    <Wrench className="w-3.5 h-3.5" />
+                    <span>Browse Photo &amp; AI Services</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/packages"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition"
+                  >
+                    <PackageIcon className="w-3.5 h-3.5" />
+                    <span>Explore Event Packages</span>
+                  </Link>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4 sm:min-w-[260px]">
@@ -111,7 +176,7 @@ export default function DashboardStoragePage() {
             </div>
             <div className="flex items-center justify-between text-[11px] text-purple-200 mt-2">
               <span>{usedMB.toFixed(1)} MB used</span>
-              <span>{limitMB} MB max</span>
+              <span>{formatCapacity(limitMB)} max</span>
             </div>
           </div>
         </div>

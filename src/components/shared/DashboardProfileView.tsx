@@ -12,7 +12,9 @@ import {
   useGetAllUsersAdminQuery,
   useGetUserDashboardQuery,
   useSelectPackageMutation,
+  useUpdateMyProfileMutation,
 } from "@/redux/features/user/userApi";
+import { useChangePasswordMutation } from "@/redux/features/auth/authApi";
 import { useGetAllPackagesQuery } from "@/redux/features/package/packageApi";
 import { useGetAllEventsQuery } from "@/redux/features/event/eventApi";
 import { useGetAllServicesQuery } from "@/redux/features/serviceCatalog/serviceCatalogApi";
@@ -119,6 +121,8 @@ export default function DashboardProfileView({
   });
 
   const [selectPackage] = useSelectPackageMutation();
+  const [updateMyProfile] = useUpdateMyProfileMutation();
+  const [changePassword] = useChangePasswordMutation();
 
   const dashboardData = dashboardRes?.data || {
     profile: {
@@ -128,17 +132,17 @@ export default function DashboardProfileView({
       isActive: true,
       createdAt: null,
     },
-    packageInfo: { id: "", name: "Free Plan", storageLimitMB: 50, price: 0, durationDays: 30 },
+    packageInfo: null,
     stats: {
       totalEvents: 0,
       totalPhotos: 0,
-      storageLimitMB: 50,
+      storageLimitMB: 0,
       storageUsedMB: user?.usedStorageMB || 0,
-      remainingStorageMB: 50,
+      remainingStorageMB: 0,
     },
   };
 
-  const packages = packagesRes?.data || [];
+  const packages = (packagesRes?.data || []).filter((p: any) => Number(p.price || 0) > 0);
   const events = eventsRes?.data || [];
   const totalUsers = usersRes?.data?.length || 0;
   const totalServices = servicesRes?.data?.length || 0;
@@ -188,15 +192,15 @@ export default function DashboardProfileView({
     : "Active Member";
 
   const storageUsedMB = Number(dashboardData.stats?.storageUsedMB || 0);
-  const storageLimitMB = Number(dashboardData.stats?.storageLimitMB || 50);
+  const storageLimitMB = Number(dashboardData.stats?.storageLimitMB || 0);
+  const hasActiveStorage = storageLimitMB > 0;
   const storageRemainingMB = Math.max(0, storageLimitMB - storageUsedMB);
-  const storagePercent = Math.min(
-    100,
-    Math.round((storageUsedMB / (storageLimitMB || 1)) * 100)
-  );
+  const storagePercent = hasActiveStorage
+    ? Math.min(100, Math.round((storageUsedMB / storageLimitMB) * 100))
+    : 0;
   const activePackageId = dashboardData.packageInfo?.id;
 
-  const handleSavePersonalInfo = (
+  const handleSavePersonalInfo = async (
     e: React.FormEvent,
     closeSheet = false
   ) => {
@@ -210,22 +214,35 @@ export default function DashboardProfileView({
       return;
     }
 
-    dispatch(
-      updateUserProfile({
+    try {
+      await updateMyProfile({
         name: personalForm.name.trim(),
         phone: personalForm.phone.trim(),
-        organization: personalForm.organization.trim(),
-        bio: personalForm.bio.trim(),
-        avatarColor: personalForm.avatarColor,
-      })
-    );
-    toast.success("Profile updated successfully!");
-    if (closeSheet) {
-      setEditSheetOpen(false);
+      }).unwrap();
+
+      dispatch(
+        updateUserProfile({
+          name: personalForm.name.trim(),
+          phone: personalForm.phone.trim(),
+          organization: personalForm.organization.trim(),
+          bio: personalForm.bio.trim(),
+          avatarColor: personalForm.avatarColor,
+        })
+      );
+      toast.success("Profile updated and saved!");
+      refetchDashboard();
+      if (closeSheet) {
+        setEditSheetOpen(false);
+      }
+    } catch (err: unknown) {
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        "Failed to update profile.";
+      toast.error(msg);
     }
   };
 
-  const handlePasswordSubmit = (
+  const handlePasswordSubmit = async (
     e: React.FormEvent,
     closeSheet = false
   ) => {
@@ -247,14 +264,26 @@ export default function DashboardProfileView({
       return;
     }
 
-    toast.success("Password preferences verified and updated!");
-    setPasswordForm({
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    });
-    if (closeSheet) {
-      setPasswordSheetOpen(false);
+    try {
+      await changePassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      }).unwrap();
+
+      toast.success("Password updated successfully!");
+      setPasswordForm({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+      if (closeSheet) {
+        setPasswordSheetOpen(false);
+      }
+    } catch (err: unknown) {
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        "Failed to change password.";
+      toast.error(msg);
     }
   };
 
@@ -334,8 +363,10 @@ export default function DashboardProfileView({
         },
         {
           label: "Active Plan",
-          value: dashboardData.packageInfo?.name || "Free Plan",
-          sub: `${storagePercent}% capacity utilized`,
+          value: dashboardData.packageInfo?.name || "No Active Storage",
+          sub: hasActiveStorage
+            ? `${storagePercent}% capacity utilized`
+            : "Buy a service to unlock",
           icon: Crown,
           tint: "bg-emerald-50 text-emerald-600 border-emerald-200/70",
         },
@@ -844,7 +875,7 @@ export default function DashboardProfileView({
                   <span className="text-xs font-extrabold">{storagePercent}% used</span>
                 </div>
                 <div className="text-xl font-extrabold">
-                  {dashboardData.packageInfo?.name || "Free Plan"}
+                  {dashboardData.packageInfo?.name || "No Active Storage"}
                 </div>
                 <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
                   <div
@@ -880,7 +911,7 @@ export default function DashboardProfileView({
                   CURRENT ACTIVE PLAN
                 </span>
                 <div className="text-2xl sm:text-3xl font-extrabold">
-                  {dashboardData.packageInfo?.name || "Free Plan"}
+                  {dashboardData.packageInfo?.name || "No Active Storage"}
                 </div>
                 <p className="text-xs text-purple-200">
                   {formatStorageSize(storageRemainingMB)} available for event photos &amp; AI embeddings.

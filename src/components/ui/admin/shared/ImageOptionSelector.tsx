@@ -106,4 +106,3 @@ export default function ImageOptionSelector({
     </div>
   );
 }
-

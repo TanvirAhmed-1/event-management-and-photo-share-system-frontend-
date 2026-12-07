@@ -35,6 +35,8 @@ import {
   Pencil,
   Settings,
   BookOpen,
+  CalendarClock,
+  Wallet,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -123,8 +125,20 @@ export default function AdminLayout({
       ],
     },
     {
-      title: "Operations",
+      title: "Operations & Finance",
       items: [
+        {
+          label: "Date Schedule & Crew",
+          href: "/admin/schedule",
+          icon: CalendarClock,
+          isActive: pathname === "/admin/schedule",
+        },
+        {
+          label: "Accounting & P&L",
+          href: "/admin/accounting",
+          icon: Wallet,
+          isActive: pathname === "/admin/accounting",
+        },
         {
           label: "Platform Events",
           href: "/admin/events",

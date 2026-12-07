@@ -18,11 +18,14 @@ import {
   Users,
   Calendar,
   ArrowRight,
+  CalendarClock,
+  Wallet,
 } from "lucide-react";
 
-import AdminStats from "@/components/ui/admin/AdminStats";
-import AdminUsers from "@/components/ui/admin/AdminUsers";
-import AdminEvents from "@/components/ui/admin/AdminEvents";
+import AdminStats from "@/components/ui/admin/overview/AdminStats";
+import AdminAnalyticsCharts from "@/components/ui/admin/overview/AdminAnalyticsCharts";
+import AdminUsers from "@/components/ui/admin/users/AdminUsers";
+import AdminEvents from "@/components/ui/admin/events/AdminEvents";
 
 /**
  * Super Admin overview dashboard showing live KPIs, quick module links, and recent events/users.
@@ -108,6 +111,22 @@ export default function AdminDashboardPage() {
       accent: "bg-emerald-50 text-emerald-600 border-emerald-200/80",
     },
     {
+      title: "Date Schedule & Crew",
+      description: "Calendar capacity, date blocks & worker position roster.",
+      href: "/admin/schedule",
+      count: `${events.length} dates`,
+      icon: CalendarClock,
+      accent: "bg-violet-50 text-[#7C3AED] border-violet-200/80",
+    },
+    {
+      title: "Event Accounting & P&L",
+      description: "Worker wages, bonuses, allowances, expenses & net profit reports.",
+      href: "/admin/accounting",
+      count: "Live P&L",
+      icon: Wallet,
+      accent: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+    },
+    {
       title: "Platform Events & Requests",
       description: "Inspect custom builds, edit user bookings & approve dates.",
       href: "/admin/events",
@@ -164,6 +183,13 @@ export default function AdminDashboardPage() {
         serviceTierCount={kpis.serviceTierCount}
         foodCount={foodRes?.data?.length || 0}
         eventPackageCount={eventPackages.length}
+      />
+
+      {/* Live Business Intelligence Charts & CSV Reports */}
+      <AdminAnalyticsCharts
+        events={events}
+        users={usersRes?.data || []}
+        eventTypes={eventTypesRes?.data || []}
       />
 
       {/* Quick Module Cards */}

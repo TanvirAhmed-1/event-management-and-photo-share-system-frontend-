@@ -103,81 +103,81 @@ export default function AdminUsers() {
         <>
           <div className="rounded-xl border border-slate-200/80 overflow-hidden">
             <Table className="text-xs">
-                <TableHeader className="bg-slate-50/90">
-                  <TableRow className="hover:bg-slate-50/90">
-                    <TableHead>User</TableHead>
-                    <TableHead>Contact</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Assigned Plan</TableHead>
-                    <TableHead>Storage Usage</TableHead>
-                    <TableHead className="text-right">Status</TableHead>
+              <TableHeader className="bg-slate-50/90">
+                <TableRow className="hover:bg-slate-50/90">
+                  <TableHead>User</TableHead>
+                  <TableHead>Contact</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Assigned Plan</TableHead>
+                  <TableHead>Storage Usage</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedUsers.map((u: any) => (
+                  <TableRow key={u.id}>
+                    <TableCell className="py-3">
+                      <div className="font-bold text-[#172554]">{u.name}</div>
+                      <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
+                    </TableCell>
+                    <TableCell className="py-3 text-slate-600 font-mono">{u.phone}</TableCell>
+                    <TableCell className="py-3">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          u.role === "SUPER_ADMIN"
+                            ? "bg-purple-100 text-[#7C3AED]"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {u.role}
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <Select
+                        value={u.packageId || "none"}
+                        onValueChange={(val) =>
+                          handlePackageChange(u.id, val === "none" ? "" : val)
+                        }
+                        className="w-44"
+                      >
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue placeholder="No Active Plan" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No Active Plan</SelectItem>
+                          {packages.map((pkg: any) => (
+                            <SelectItem key={pkg.id} value={pkg.id}>
+                              {pkg.name} (
+                              {pkg.storageLimitMB >= 1000
+                                ? `${(pkg.storageLimitMB / 1000).toFixed(0)} GB`
+                                : `${pkg.storageLimitMB} MB`}
+                              )
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell className="py-3 font-mono text-[11px] text-slate-600">
+                      {(u.usedStorageMB || 0).toFixed(1)} MB /{" "}
+                      {u.package?.storageLimitMB ? `${u.package.storageLimitMB} MB` : "—"}
+                    </TableCell>
+                    <TableCell className="py-3 text-right">
+                      <button
+                        onClick={() => handleToggle(u.id, u.name)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                          u.isActive
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-red-50 text-red-700 border border-red-200"
+                        }`}
+                      >
+                        {u.isActive ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                        <span>{u.isActive ? "ACTIVE" : "INACTIVE"}</span>
+                      </button>
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedUsers.map((u: any) => (
-                    <TableRow key={u.id}>
-                      <TableCell className="py-3">
-                        <div className="font-bold text-[#172554]">{u.name}</div>
-                        <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
-                      </TableCell>
-                      <TableCell className="py-3 text-slate-600 font-mono">{u.phone}</TableCell>
-                      <TableCell className="py-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            u.role === "SUPER_ADMIN"
-                              ? "bg-purple-100 text-[#7C3AED]"
-                              : "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {u.role}
-                        </span>
-                      </TableCell>
-                      <TableCell className="py-3">
-                        <Select
-                          value={u.packageId || "none"}
-                          onValueChange={(val) =>
-                            handlePackageChange(u.id, val === "none" ? "" : val)
-                          }
-                          className="w-44"
-                        >
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="No Active Plan" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">No Active Plan</SelectItem>
-                            {packages.map((pkg: any) => (
-                              <SelectItem key={pkg.id} value={pkg.id}>
-                                {pkg.name} (
-                                {pkg.storageLimitMB >= 1000
-                                  ? `${(pkg.storageLimitMB / 1000).toFixed(0)} GB`
-                                  : `${pkg.storageLimitMB} MB`}
-                                )
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell className="py-3 font-mono text-[11px] text-slate-600">
-                        {(u.usedStorageMB || 0).toFixed(1)} MB /{" "}
-                        {u.package?.storageLimitMB ? `${u.package.storageLimitMB} MB` : "—"}
-                      </TableCell>
-                      <TableCell className="py-3 text-right">
-                        <button
-                          onClick={() => handleToggle(u.id, u.name)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                            u.isActive
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-red-50 text-red-700 border border-red-200"
-                          }`}
-                        >
-                          {u.isActive ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                          <span>{u.isActive ? "ACTIVE" : "INACTIVE"}</span>
-                        </button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                ))}
+              </TableBody>
+            </Table>
           </div>
           <div className="mt-4">
             <TablePagination
@@ -191,4 +191,3 @@ export default function AdminUsers() {
     </div>
   );
 }
-

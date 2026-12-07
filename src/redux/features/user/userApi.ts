@@ -10,6 +10,14 @@ const userApi = baseApi.injectEndpoints({
       }),
       providesTags: ["user"],
     }),
+    updateMyProfile: builder.mutation({
+      query: (body: { name?: string; phone?: string }) => ({
+        url: "/users/profile",
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["user"],
+    }),
     selectPackage: builder.mutation({
       query: (body) => ({
         url: "/users/select-package",
@@ -56,6 +64,7 @@ const userApi = baseApi.injectEndpoints({
 
 export const { 
   useGetUserDashboardQuery, 
+  useUpdateMyProfileMutation,
   useSelectPackageMutation,
   useGetAllUsersAdminQuery,
   useToggleUserActiveAdminMutation,
