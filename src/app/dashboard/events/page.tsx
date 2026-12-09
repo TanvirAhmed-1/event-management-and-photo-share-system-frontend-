@@ -26,15 +26,26 @@ export default function DashboardEventsPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<any | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusTab, setStatusTab] = useState("ALL");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const events = eventsResponse?.data || [];
-  const filteredEvents = events.filter((ev: any) =>
-    `${ev.title || ""} ${ev.venue || ""}`
+  const filteredEvents = events.filter((ev: any) => {
+    const matchesSearch = `${ev.title || ""} ${ev.venue || ""} ${ev.eventNo || ""}`
       .toLowerCase()
-      .includes(searchTerm.toLowerCase())
-  );
+      .includes(searchTerm.toLowerCase());
+    if (!matchesSearch) return false;
+    if (statusTab === "ALL") return true;
+    if (statusTab === "AWAITING") {
+      return (
+        ev.status === "BOOKING_IN_PROGRESS" ||
+        ev.status === "DRAFT" ||
+        ev.status === "PLANNING"
+      );
+    }
+    return ev.status === statusTab;
+  });
 
   const handleDeleteEvent = (eventId: string, title: string) => {
     setDeleteTarget({ id: eventId, title });
@@ -84,20 +95,45 @@ export default function DashboardEventsPage() {
         </button>
       </div>
 
-      {/* Search & Count */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <Input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by event title or venue..."
-            className="pl-10 h-10 bg-white text-xs text-slate-700"
-          />
+      {/* Status Filter Pills + Search */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: "ALL", label: "All Events" },
+            { id: "AWAITING", label: "Awaiting Advance" },
+            { id: "CONFIRMED", label: "Confirmed" },
+            { id: "COMPLETED", label: "Completed" },
+            { id: "CANCELLED", label: "Cancelled" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusTab(tab.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                statusTab === tab.id
+                  ? "bg-[#172554] text-white"
+                  : "bg-white border border-slate-200 text-slate-600 hover:border-purple-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-        <div className="text-xs font-semibold text-slate-500">
-          Showing {filteredEvents.length} of {events.length} events
+
+        <div className="flex items-center gap-3">
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search title, ref ID, or venue..."
+              className="pl-10 h-10 bg-white text-xs text-slate-700"
+            />
+          </div>
+          <div className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+            {filteredEvents.length} / {events.length}
+          </div>
         </div>
       </div>
 

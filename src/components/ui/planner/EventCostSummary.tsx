@@ -38,7 +38,9 @@ export function calculateCosts(state: EventWizardState) {
   const subtotal = foodCost + photographyCost + addonsCost;
   const vat = Math.round(subtotal * 0.05);
   const grandTotal = subtotal + vat;
-  const advanceAmount = state.payAdvance ? Math.round(grandTotal * 0.2) : 0;
+  const advanceAmount = state.payAdvance ? Math.round(grandTotal * 0.3) : 0;
+  const preEventAmount = Math.round(grandTotal * 0.5);
+  const finalSettlementAmount = Math.max(0, grandTotal - Math.round(grandTotal * 0.3) - preEventAmount);
 
   return {
     foodCost,
@@ -50,6 +52,8 @@ export function calculateCosts(state: EventWizardState) {
     vat,
     grandTotal,
     advanceAmount,
+    preEventAmount,
+    finalSettlementAmount,
   };
 }
 
@@ -64,6 +68,8 @@ export default function EventCostSummary({ state }: EventCostSummaryProps) {
     vat,
     grandTotal,
     advanceAmount,
+    preEventAmount,
+    finalSettlementAmount,
   } = calculateCosts(state);
 
   return (
@@ -155,16 +161,29 @@ export default function EventCostSummary({ state }: EventCostSummaryProps) {
           </span>
         </div>
 
-        {state.payAdvance && grandTotal > 0 ? (
-          <div className="flex items-center justify-between text-xs bg-white border border-purple-200/80 text-[#7C3AED] px-3.5 py-2 rounded-xl font-bold tabular-nums">
-            <span>20% Advance Deposit</span>
-            <span>৳{advanceAmount.toLocaleString()}</span>
+        {grandTotal > 0 ? (
+          <div className="space-y-1.5 text-[11px] bg-white border border-purple-200/80 p-3 rounded-xl tabular-nums">
+            <div className="flex items-center justify-between font-extrabold text-[#E2136E]">
+              <span>1. Booking Advance (30%)</span>
+              <span>৳{Math.round(grandTotal * 0.3).toLocaleString()}</span>
+            </div>
+            <div className="flex items-center justify-between text-slate-600 font-semibold">
+              <span>2. Pre-Event (50%, 5d prior)</span>
+              <span>৳{preEventAmount.toLocaleString()}</span>
+            </div>
+            <div className="flex items-center justify-between text-slate-600 font-semibold">
+              <span>3. Final Settlement (20%)</span>
+              <span>৳{finalSettlementAmount.toLocaleString()}</span>
+            </div>
+            <p className="text-[10px] text-emerald-700 font-bold pt-1 border-t border-slate-100">
+              ★ 30% Advance locks service stock &amp; unlocks AI Photo Cloud
+            </p>
           </div>
-        ) : grandTotal === 0 ? (
+        ) : (
           <p className="text-[11px] text-slate-500 leading-snug">
             Add dishes or services in Step 2 to see your live itemized total.
           </p>
-        ) : null}
+        )}
       </div>
     </aside>
   );

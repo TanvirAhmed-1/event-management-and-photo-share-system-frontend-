@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { format } from "date-fns";
 import {
-  Calendar,
+  Calendar as CalendarIcon,
   Users,
   Utensils,
   Camera,
@@ -13,6 +14,8 @@ import {
   ArrowRight,
   ArrowLeft,
 } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -21,7 +24,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EventWizardState } from "./types";
-import { useCheckVendorAvailabilityQuery } from "@/redux/features/event/eventApi";
+import {
+  useCheckVendorAvailabilityQuery,
+  useGetDateAvailabilityQuery,
+} from "@/redux/features/event/eventApi";
 import toast from "react-hot-toast";
 
 interface StepCustomBuilderProps {
@@ -57,6 +63,27 @@ export default function StepCustomBuilder({
   onNext,
 }: StepCustomBuilderProps) {
   const [activeFoodCat, setActiveFoodCat] = useState<string>("all");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
+  const { data: dateAvailabilityRes } = useGetDateAvailabilityQuery(undefined);
+  const dateSettings = dateAvailabilityRes?.data?.settings || {
+    allowSameDateRequests: true,
+  };
+  const dateSummary: Record<
+    string,
+    { total: number; confirmed: number; pending: number; isFull: boolean }
+  > = dateAvailabilityRes?.data?.dates || {};
+
+  const parsedDate = state.eventDate ? new Date(`${state.eventDate}T00:00:00`) : undefined;
+  const selectedDateObj =
+    parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : undefined;
+
+  const fullDates = Object.entries(dateSummary)
+    .filter(([, info]) => info.isFull)
+    .map(([dateStr]) => new Date(`${dateStr}T00:00:00`));
+  const busyDates = Object.entries(dateSummary)
+    .filter(([, info]) => info.total > 0 && !info.isFull)
+    .map(([dateStr]) => new Date(`${dateStr}T00:00:00`));
 
   // Live Date Availability Check via backend
   const { data: availabilityRes, isFetching: checkingAvailability } =
@@ -66,6 +93,16 @@ export default function StepCustomBuilder({
     );
 
   const bookedServiceIds: string[] = availabilityRes?.data?.bookedServiceIds || [];
+  const serviceStocks: Record<
+    string,
+    {
+      effectiveStock: number;
+      bookedCount: number;
+      remainingStock: number;
+      isSoldOut: boolean;
+    }
+  > = availabilityRes?.data?.serviceStocks || {};
+  const isDateBlocked = Boolean(availabilityRes?.data?.isDateBlocked);
 
   const photographyServices = services.filter(
     (s) =>
@@ -79,36 +116,112 @@ export default function StepCustomBuilder({
       !s.name.toLowerCase().includes("video")
   );
 
+  const getServiceStockState = (svc: any) => {
+    const stockInfo = serviceStocks[svc.id];
+    const effectiveStock = stockInfo ? stockInfo.effectiveStock : Number(svc.dailyStock ?? 3);
+    const remainingStock = stockInfo ? stockInfo.remainingStock : effectiveStock;
+    const isSoldOut =
+      isDateBlocked ||
+      effectiveStock <= 0 ||
+      remainingStock <= 0 ||
+      bookedServiceIds.includes(svc.id) ||
+      Boolean(stockInfo?.isSoldOut);
+    return { stockInfo, effectiveStock, remainingStock, isSoldOut };
+  };
+
+  // Auto-remove any previously selected service that becomes Out of Stock when the date changes
+  useEffect(() => {
+    if (!state.eventDate || checkingAvailability) return;
+    if (!availabilityRes?.data && !services.length) return;
+
+    const svcMap = new Map(services.map((s) => [s.id, s]));
+    const removedNames: string[] = [];
+
+    const validSelected = state.selectedServices.filter((sel) => {
+      const svc = svcMap.get(sel.serviceId);
+      const stockInfo = serviceStocks[sel.serviceId];
+      const effectiveStock = stockInfo
+        ? stockInfo.effectiveStock
+        : Number(svc?.dailyStock ?? 3);
+      const remainingStock = stockInfo ? stockInfo.remainingStock : effectiveStock;
+      const soldOut =
+        isDateBlocked ||
+        effectiveStock <= 0 ||
+        remainingStock <= 0 ||
+        bookedServiceIds.includes(sel.serviceId) ||
+        Boolean(stockInfo?.isSoldOut) ||
+        sel.quantity > remainingStock;
+
+      if (soldOut) {
+        removedNames.push(sel.name || svc?.name || "Service");
+        return false;
+      }
+      return true;
+    });
+
+    if (removedNames.length > 0) {
+      setState((prev) => ({
+        ...prev,
+        selectedServices: prev.selectedServices.filter((s) =>
+          validSelected.some((v) => v.serviceId === s.serviceId)
+        ),
+      }));
+      toast.error(
+        `Removed out-of-stock service(s) for ${state.eventDate}: ${removedNames.join(", ")}`
+      );
+    }
+  }, [
+    state.eventDate,
+    checkingAvailability,
+    availabilityRes,
+    isDateBlocked,
+    bookedServiceIds,
+    serviceStocks,
+    services,
+    state.selectedServices,
+    setState,
+  ]);
+
   const toggleService = (svc: any, isPhoto = false) => {
-    if (bookedServiceIds.includes(svc.id)) {
-      toast.error(`${svc.name} is already booked on ${state.eventDate}.`);
+    const alreadySelected = state.selectedServices.some((s) => s.serviceId === svc.id);
+    if (alreadySelected) {
+      setState((prev) => ({
+        ...prev,
+        selectedServices: prev.selectedServices.filter((s) => s.serviceId !== svc.id),
+      }));
       return;
     }
-    setState((prev) => {
-      const exists = prev.selectedServices.some((s) => s.serviceId === svc.id);
-      if (exists) {
-        return {
-          ...prev,
-          selectedServices: prev.selectedServices.filter((s) => s.serviceId !== svc.id),
-        };
-      }
-      return {
-        ...prev,
-        selectedServices: [
-          ...prev.selectedServices,
-          {
-            serviceId: svc.id,
-            name: svc.name,
-            basePrice: Number(svc.basePrice),
-            pricingModel: svc.pricingModel,
-            quantity: 1,
-            hours: prev.photographyHours,
-            isPhotography: isPhoto,
-            includeAiAddon: isPhoto,
-          },
-        ],
-      };
-    });
+
+    const { isSoldOut, remainingStock } = getServiceStockState(svc);
+    if (isDateBlocked) {
+      toast.error(`Bookings are blocked on ${state.eventDate}. Please choose another date.`);
+      return;
+    }
+    if (isSoldOut || remainingStock <= 0) {
+      toast.error(
+        state.eventDate
+          ? `${svc.name} is out of stock on ${state.eventDate} and cannot be added.`
+          : `${svc.name} is currently out of stock (0 available) and cannot be added.`
+      );
+      return;
+    }
+
+    setState((prev) => ({
+      ...prev,
+      selectedServices: [
+        ...prev.selectedServices,
+        {
+          serviceId: svc.id,
+          name: svc.name,
+          basePrice: Number(svc.basePrice),
+          pricingModel: svc.pricingModel,
+          quantity: 1,
+          hours: prev.photographyHours,
+          isPhotography: isPhoto,
+          includeAiAddon: isPhoto,
+        },
+      ],
+    }));
   };
 
   const toggleFood = (item: any) => {
@@ -144,6 +257,23 @@ export default function StepCustomBuilder({
       toast.error("Please enter Event Date and Venue Address!");
       return;
     }
+    if (isDateBlocked) {
+      toast.error("This date is blocked by Admin. Please choose another date.");
+      return;
+    }
+    const svcMap = new Map(services.map((s) => [s.id, s]));
+    const invalidSelected = state.selectedServices.filter((sel) => {
+      const svc = svcMap.get(sel.serviceId);
+      if (!svc) return true;
+      const { isSoldOut, remainingStock } = getServiceStockState(svc);
+      return isSoldOut || sel.quantity > remainingStock;
+    });
+    if (invalidSelected.length > 0) {
+      toast.error(
+        `Please remove out-of-stock service(s): ${invalidSelected.map((s) => s.name).join(", ")}`
+      );
+      return;
+    }
     onNext();
   };
 
@@ -153,20 +283,24 @@ export default function StepCustomBuilder({
       <div className="bg-white rounded-2xl border border-slate-200/85 p-5 sm:p-7 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold text-[#172554] flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-[#7C3AED]" />
+            <CalendarIcon className="w-5 h-5 text-[#7C3AED]" />
             <span>Date, Time, Venue &amp; Guest Count</span>
           </h2>
           {state.eventDate && (
             <div className="text-xs font-bold">
               {checkingAvailability ? (
-                <span className="text-slate-400">Checking vendor availability...</span>
+                <span className="text-slate-400">Checking date stock availability...</span>
+              ) : isDateBlocked ? (
+                <span className="inline-flex items-center gap-1 text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1 rounded-full">
+                  <AlertTriangle className="w-3.5 h-3.5" /> Date Blocked by Admin
+                </span>
               ) : bookedServiceIds.length === 0 ? (
                 <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> All Vendors Available
+                  <CheckCircle2 className="w-3.5 h-3.5" /> All Service Stock Available
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
-                  <AlertTriangle className="w-3.5 h-3.5" /> {bookedServiceIds.length} Service(s) Booked on Date
+                  <AlertTriangle className="w-3.5 h-3.5" /> {bookedServiceIds.length} Service(s) Sold Out on Date
                 </span>
               )}
             </div>
@@ -176,13 +310,51 @@ export default function StepCustomBuilder({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-bold text-[#172554] mb-1.5">Event Date *</label>
-            <input
-              type="date"
-              value={state.eventDate}
-              min={new Date().toISOString().split("T")[0]}
-              onChange={(e) => setState((p) => ({ ...p, eventDate: e.target.value }))}
-              className="w-full h-11 text-sm px-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#7C3AED] transition"
-            />
+            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+              <PopoverTrigger>
+                <button
+                  type="button"
+                  className="w-full h-11 flex items-center justify-between text-sm px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white transition text-left cursor-pointer"
+                >
+                  <span
+                    className={
+                      selectedDateObj
+                        ? "text-[#172554] font-semibold"
+                        : "text-slate-400"
+                    }
+                  >
+                    {selectedDateObj ? format(selectedDateObj, "PPP") : "Pick event date"}
+                  </span>
+                  <CalendarIcon className="w-4 h-4 text-[#7C3AED] shrink-0" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-auto p-1">
+                <Calendar
+                  mode="single"
+                  selected={selectedDateObj}
+                  onSelect={(date) => {
+                    if (!date) return;
+                    setState((p) => ({ ...p, eventDate: format(date, "yyyy-MM-dd") }));
+                    setCalendarOpen(false);
+                  }}
+                  disabled={(date) => {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    if (date < today) return true;
+                    if (!dateSettings.allowSameDateRequests) {
+                      const key = format(date, "yyyy-MM-dd");
+                      if (dateSummary[key]?.isFull) return true;
+                    }
+                    return false;
+                  }}
+                  modifiers={{ full: fullDates, busy: busyDates }}
+                  modifiersClassNames={{
+                    full: "!bg-amber-100 !text-amber-900 font-bold border border-amber-300",
+                    busy: "!bg-purple-50 !text-[#7C3AED] font-bold",
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
           </div>
           <div>
             <label className="block text-xs font-bold text-[#172554] mb-1.5">Time Slot</label>
@@ -336,17 +508,20 @@ export default function StepCustomBuilder({
             const isPhoto =
               svc.name.toLowerCase().includes("photo") || svc.name.toLowerCase().includes("video");
             const isSelected = state.selectedServices.some((s) => s.serviceId === svc.id);
-            const isBooked = bookedServiceIds.includes(svc.id);
+            const { stockInfo, effectiveStock, remainingStock, isSoldOut } =
+              getServiceStockState(svc);
+            const isLowStock =
+              Boolean(state.eventDate) && !isSoldOut && remainingStock === 1 && effectiveStock > 1;
             const thumb = Array.isArray(svc.images) && svc.images[0] ? svc.images[0] : svc.coverImage;
             return (
               <button
                 key={svc.id}
                 type="button"
-                disabled={isBooked}
+                disabled={isSoldOut && !isSelected}
                 onClick={() => toggleService(svc, isPhoto)}
                 className={`flex items-center gap-3.5 p-3.5 rounded-2xl border text-left transition ${
-                  isBooked
-                    ? "border-red-200 bg-red-50/40 opacity-60 cursor-not-allowed"
+                  isSoldOut && !isSelected
+                    ? "border-red-200 bg-red-50/40 opacity-65 cursor-not-allowed"
                     : isSelected
                     ? "border-[#7C3AED] bg-purple-50/50 ring-2 ring-[#7C3AED]/15 cursor-pointer"
                     : "border-slate-200 hover:border-purple-200 cursor-pointer"
@@ -365,11 +540,38 @@ export default function StepCustomBuilder({
                 )}
                 <div className="flex-grow min-w-0">
                   <div className="text-sm font-bold text-[#172554] truncate">
-                    {svc.name} {isBooked && <span className="text-red-600">(Booked)</span>}
+                    {svc.name}
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
                     ৳{Number(svc.basePrice).toLocaleString()}{" "}
                     <span className="text-slate-400">&bull; {formatPricingModelLabel(svc.pricingModel)}</span>
+                  </div>
+                  <div className="mt-1">
+                    {state.eventDate ? (
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border tabular-nums ${
+                          isSoldOut
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : isLowStock
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}
+                      >
+                        {isSoldOut
+                          ? `Out of Stock (${stockInfo?.bookedCount ?? effectiveStock}/${effectiveStock})`
+                          : isLowStock
+                          ? `Only 1 of ${effectiveStock} Left`
+                          : `${remainingStock} of ${effectiveStock} Left`}
+                      </span>
+                    ) : effectiveStock <= 0 ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                        Out of Stock (0/day)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600 tabular-nums">
+                        Up to {effectiveStock} slots/day
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div

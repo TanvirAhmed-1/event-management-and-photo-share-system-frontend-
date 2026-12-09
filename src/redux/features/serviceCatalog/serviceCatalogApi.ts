@@ -50,8 +50,78 @@ export interface ServiceItem {
   aiPhotoShareMode?: "NONE" | "INCLUDED" | "ADDON";
   aiAddonPrice?: number | null;
   defaultStoragePlanId?: string | null;
+  dailyStock?: number;
   packages?: ServicePackageItem[];
   _count?: { eventTypes?: number };
+}
+
+export interface ServiceStockBookingRef {
+  selectionId: string;
+  quantity: number;
+  eventId: string;
+  eventNo: string | null;
+  eventTitle: string;
+  eventDate: string;
+  eventTime: string | null;
+  venue: string | null;
+  eventStatus: string;
+  clientName: string;
+  clientPhone: string;
+}
+
+export interface ServiceStockOverviewItem {
+  serviceId: string;
+  serviceName: string;
+  slug: string;
+  categoryName: string;
+  isActive: boolean;
+  pricingModel: string;
+  basePrice: number;
+  defaultDailyStock: number;
+  effectiveStock: number;
+  bookedQty: number;
+  remainingStock: number;
+  isDateOverridden: boolean;
+  overrideNote: string | null;
+  isSoldOut: boolean;
+  isLowStock: boolean;
+  bookings: ServiceStockBookingRef[];
+}
+
+export interface UpcomingServiceBookingRow {
+  selectionId: string;
+  date: string;
+  serviceId: string;
+  serviceName: string;
+  categoryName: string;
+  quantity: number;
+  totalUsedOnDay: number;
+  stockLimitOnDay: number;
+  eventId: string;
+  eventNo: string | null;
+  eventTitle: string;
+  eventTime: string | null;
+  venue: string | null;
+  eventStatus: string;
+  clientName: string;
+  clientPhone: string;
+}
+
+export interface ServiceStockOverviewResponse {
+  date: string;
+  isDateBlocked: boolean;
+  blockReason: string | null;
+  summary: {
+    totalServices: number;
+    totalDailyCapacity: number;
+    totalBookedOnDate: number;
+    totalRemainingOnDate: number;
+    soldOutCount: number;
+    lowStockCount: number;
+    upcomingBookingsCount: number;
+  };
+  items: ServiceStockOverviewItem[];
+  upcomingBookings: UpcomingServiceBookingRow[];
 }
 
 const serviceCatalogApi = baseApi.injectEndpoints({
@@ -159,6 +229,55 @@ const serviceCatalogApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["service", "eventType", "eventPackage"],
     }),
+    getServiceStockOverview: builder.query<
+      { success: boolean; data: ServiceStockOverviewResponse },
+      { date?: string; serviceId?: string } | void
+    >({
+      query: (params) => {
+        const sp = new URLSearchParams();
+        if (params?.date) sp.set("date", params.date);
+        if (params?.serviceId) sp.set("serviceId", params.serviceId);
+        const qs = sp.toString();
+        return {
+          url: `/services/stock/overview${qs ? `?${qs}` : ""}`,
+          method: "GET",
+        };
+      },
+      providesTags: ["service", "event", "operations"],
+    }),
+    updateServiceDefaultStock: builder.mutation({
+      query: ({ serviceId, dailyStock }: { serviceId: string; dailyStock: number }) => ({
+        url: `/services/stock/${serviceId}/default`,
+        method: "PATCH",
+        body: { dailyStock },
+      }),
+      invalidatesTags: ["service", "operations"],
+    }),
+    upsertServiceDateStockOverride: builder.mutation({
+      query: ({
+        serviceId,
+        date,
+        stockLimit,
+        note,
+      }: {
+        serviceId: string;
+        date: string;
+        stockLimit: number;
+        note?: string | null;
+      }) => ({
+        url: `/services/stock/${serviceId}/date-override`,
+        method: "PUT",
+        body: { date, stockLimit, note },
+      }),
+      invalidatesTags: ["service", "operations"],
+    }),
+    deleteServiceDateStockOverride: builder.mutation({
+      query: ({ serviceId, date }: { serviceId: string; date: string }) => ({
+        url: `/services/stock/${serviceId}/date-override?date=${encodeURIComponent(date)}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["service", "operations"],
+    }),
   }),
 });
 
@@ -175,4 +294,8 @@ export const {
   useCreateServicePackageMutation,
   useUpdateServicePackageMutation,
   useDeleteServicePackageMutation,
+  useGetServiceStockOverviewQuery,
+  useUpdateServiceDefaultStockMutation,
+  useUpsertServiceDateStockOverrideMutation,
+  useDeleteServiceDateStockOverrideMutation,
 } = serviceCatalogApi;

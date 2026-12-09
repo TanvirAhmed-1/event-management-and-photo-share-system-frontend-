@@ -1,14 +1,26 @@
 import type { MetadataRoute } from "next";
+import { getCompanyInfoServer } from "@/lib/companySeo";
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const company = await getCompanyInfoServer();
+  const baseUrl = (company.siteUrl || "https://eventora.com.bd").replace(/\/+$/, "");
+  const allowIndex = company.robotsIndex !== false;
+
   return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/admin/", "/dashboard/"],
-      },
-    ],
-    sitemap: "https://eventora.com.bd/sitemap.xml",
+    rules: allowIndex
+      ? [
+          {
+            userAgent: "*",
+            allow: "/",
+            disallow: ["/admin", "/dashboard", "/payment"],
+          },
+        ]
+      : [
+          {
+            userAgent: "*",
+            disallow: "/",
+          },
+        ],
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

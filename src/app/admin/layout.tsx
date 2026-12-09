@@ -10,6 +10,8 @@ import { baseApi } from "@/redux/api/baseApi";
 import { removeTokenCookie } from "@/redux/server/storeCookies";
 import { getAvatarTheme } from "@/utils/avatarThemes";
 import QuickEditProfileSheet from "@/components/shared/QuickEditProfileSheet";
+import AdminCommandPalette from "@/components/ui/admin/AdminCommandPalette";
+import { useGetAdminEventPaymentOverviewQuery } from "@/redux/features/payment/paymentApi";
 import {
   Sheet,
   SheetContent,
@@ -39,6 +41,8 @@ import {
   BookOpen,
   CalendarClock,
   Wallet,
+  CreditCard,
+  Search,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -56,8 +60,20 @@ export default function AdminLayout({
   const { user, token } = useAppSelector((state) => state.auth);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [quickEditOpen, setQuickEditOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   const isAuthorizedAdmin = user?.role === "SUPER_ADMIN" || user?.role === "ADMIN";
+  const { data: paymentOverviewRes } = useGetAdminEventPaymentOverviewQuery(undefined, {
+    skip: !token || !isAuthorizedAdmin,
+  });
+
+  const unpaidBadgeCount = Number(paymentOverviewRes?.data?.kpis?.unpaidEventsCount || 0);
+  const pendingEventBadgeCount = (paymentOverviewRes?.data?.events || []).filter(
+    (e: any) =>
+      e.status === "DRAFT" ||
+      e.status === "PLANNING" ||
+      e.status === "BOOKING_IN_PROGRESS"
+  ).length;
 
   if (!token || !isAuthorizedAdmin) {
     return (
@@ -87,30 +103,63 @@ export default function AdminLayout({
 
   const navGroups = [
     {
-      title: "Overview",
+      title: "Command Center",
       items: [
         {
-          label: "Dashboard",
+          label: "Overview",
           href: "/admin",
           icon: LayoutDashboard,
           isActive: pathname === "/admin",
         },
+        {
+          label: "Platform Events",
+          href: "/admin/events",
+          icon: Calendar,
+          isActive: pathname === "/admin/events",
+          badge: pendingEventBadgeCount > 0 ? pendingEventBadgeCount : undefined,
+          badgeTone: "bg-amber-400/20 text-amber-300 border-amber-400/30",
+        },
+        {
+          label: "Date Schedule & Crew",
+          href: "/admin/schedule",
+          icon: CalendarClock,
+          isActive: pathname === "/admin/schedule",
+        },
       ],
     },
     {
-      title: "Catalogs",
+      title: "Finance & Revenue",
       items: [
         {
-          label: "Event Types",
-          href: "/admin/event-types",
-          icon: Layers,
-          isActive: pathname === "/admin/event-types",
+          label: "Payments & Installments",
+          href: "/admin/payments",
+          icon: CreditCard,
+          isActive: pathname === "/admin/payments",
+          badge: unpaidBadgeCount > 0 ? unpaidBadgeCount : undefined,
+          badgeTone: "bg-pink-500/25 text-pink-200 border-pink-400/40",
         },
         {
-          label: "Services Catalog",
+          label: "Accounting & P&L",
+          href: "/admin/accounting",
+          icon: Wallet,
+          isActive: pathname === "/admin/accounting",
+        },
+      ],
+    },
+    {
+      title: "Catalog & Stock",
+      items: [
+        {
+          label: "Services & Daily Stock",
           href: "/admin/services",
           icon: Wrench,
           isActive: pathname === "/admin/services",
+        },
+        {
+          label: "Event Packages & Plans",
+          href: "/admin/packages",
+          icon: Database,
+          isActive: pathname === "/admin/packages",
         },
         {
           label: "Food & Catering",
@@ -119,36 +168,18 @@ export default function AdminLayout({
           isActive: pathname === "/admin/food",
         },
         {
-          label: "Event Packages & Plans",
-          href: "/admin/packages",
-          icon: Database,
-          isActive: pathname === "/admin/packages",
+          label: "Event Types",
+          href: "/admin/event-types",
+          icon: Layers,
+          isActive: pathname === "/admin/event-types",
         },
       ],
     },
     {
-      title: "Operations & Finance",
+      title: "Growth & Governance",
       items: [
         {
-          label: "Date Schedule & Crew",
-          href: "/admin/schedule",
-          icon: CalendarClock,
-          isActive: pathname === "/admin/schedule",
-        },
-        {
-          label: "Accounting & P&L",
-          href: "/admin/accounting",
-          icon: Wallet,
-          isActive: pathname === "/admin/accounting",
-        },
-        {
-          label: "Platform Events",
-          href: "/admin/events",
-          icon: Calendar,
-          isActive: pathname === "/admin/events",
-        },
-        {
-          label: "Users & Hosts",
+          label: "Users & Admin Team",
           href: "/admin/users",
           icon: Users,
           isActive: pathname === "/admin/users",
@@ -159,13 +190,8 @@ export default function AdminLayout({
           icon: BookOpen,
           isActive: pathname === "/admin/blogs",
         },
-      ],
-    },
-    {
-      title: "Account & System",
-      items: [
         {
-          label: "Capacity Settings",
+          label: "Company, SEO & Settings",
           href: "/admin/settings",
           icon: Settings,
           isActive: pathname === "/admin/settings",
@@ -280,13 +306,24 @@ export default function AdminLayout({
                       />
                       <span className="truncate">{item.label}</span>
                     </div>
-                    <ChevronRight
-                      className={`w-3.5 h-3.5 shrink-0 transition-transform ${
-                        item.isActive
-                          ? "text-white/80"
-                          : "text-slate-500 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5"
-                      }`}
-                    />
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {"badge" in item && item.badge ? (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full border text-[10px] font-extrabold tabular-nums ${
+                            (item as any).badgeTone || "bg-white/15 text-white border-white/20"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                      <ChevronRight
+                        className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                          item.isActive
+                            ? "text-white/80"
+                            : "text-slate-500 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5"
+                        }`}
+                      />
+                    </div>
                   </Link>
                 );
               })}
@@ -381,23 +418,30 @@ export default function AdminLayout({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">
-              <Crown className="w-3 h-3 text-amber-500" />
-              {user?.role === "SUPER_ADMIN" ? "SUPER ADMIN" : "ADMIN"}
-            </span>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-[#172554] transition"
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-[#7C3AED] text-[11px] font-semibold text-slate-600 transition cursor-pointer"
             >
-              <LayoutDashboard className="w-3.5 h-3.5 text-[#7C3AED]" />
-              <span>Overview</span>
+              <Search className="w-3.5 h-3.5 text-[#7C3AED]" />
+              <span className="hidden md:inline">Quick Jump...</span>
+              <span className="px-1.5 py-0.5 rounded bg-slate-200/80 text-[9px] font-mono font-bold text-slate-600">
+                Ctrl+K
+              </span>
+            </button>
+            <Link
+              href="/admin/payments"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E2136E] hover:bg-[#c80e60] text-white text-[11px] font-bold transition shadow-2xs"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>Collect Pay</span>
             </Link>
             <Link
               href="/admin/profile"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F172A] hover:bg-[#7C3AED] text-white text-[11px] font-bold transition"
             >
               <User className="w-3.5 h-3.5 text-[#F5B942]" />
-              <span>Admin Profile</span>
+              <span className="hidden sm:inline">Profile</span>
             </Link>
           </div>
         </div>
@@ -411,6 +455,11 @@ export default function AdminLayout({
       <QuickEditProfileSheet
         open={quickEditOpen}
         onOpenChange={setQuickEditOpen}
+      />
+
+      <AdminCommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
       />
     </div>
   );

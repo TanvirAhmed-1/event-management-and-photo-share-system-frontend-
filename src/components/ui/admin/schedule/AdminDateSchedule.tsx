@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, Wallet } from "lucide-react";
+import { ArrowRight, CalendarClock, Layers, Wallet } from "lucide-react";
 import { useDateSchedule } from "./useDateSchedule";
 import ScheduleSummaryCards from "./ScheduleSummaryCards";
 import ScheduleCalendarCard from "./ScheduleCalendarCard";
@@ -35,6 +35,14 @@ export default function AdminDateSchedule() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/admin/services?tab=stock"
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-white hover:bg-purple-50 border border-slate-200 text-[#172554] text-xs font-bold shadow-2xs transition whitespace-nowrap"
+          >
+            <Layers className="w-4 h-4 text-[#7C3AED]" />
+            <span>Service Stock</span>
+          </Link>
+
           <Link
             href="/admin/accounting"
             className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-extrabold shadow-sm shadow-[#7C3AED]/20 transition whitespace-nowrap"

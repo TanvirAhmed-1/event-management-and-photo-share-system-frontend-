@@ -156,6 +156,9 @@ export default function ServicesTable({
 
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
+                        <span className="px-1.5 py-0.5 rounded bg-purple-50 border border-purple-200 text-[#7C3AED] text-[10px] font-bold tabular-nums">
+                          Stock: {s.dailyStock ?? 3}/day
+                        </span>
                         <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">
                           Qty: {s.minQuantity ?? 1}–{s.maxQuantity ?? "∞"}
                         </span>

@@ -1,4 +1,7 @@
 import { baseApi } from "../../api/baseApi";
+import type { CompanySeoData } from "@/lib/companySeo";
+
+export type CompanyInfo = CompanySeoData & { updatedAt?: string };
 
 export interface PlatformSettings {
   id: string;
@@ -34,7 +37,41 @@ const settingsApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["settings", "event"],
     }),
+    getCompanyInfo: builder.query<{ success: boolean; data: CompanyInfo }, void>({
+      query: () => ({
+        url: "/settings/company-info",
+        method: "GET",
+      }),
+      providesTags: ["settings"],
+    }),
+    updateCompanyInfo: builder.mutation<
+      { success: boolean; message: string; data: CompanyInfo },
+      Partial<CompanyInfo>
+    >({
+      query: (body) => ({
+        url: "/settings/company-info",
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["settings"],
+    }),
+    getAuditLogsAdmin: builder.query<
+      { success: boolean; data: any[] },
+      number | void
+    >({
+      query: (limit = 25) => ({
+        url: `/settings/audit-logs?limit=${limit || 25}`,
+        method: "GET",
+      }),
+      providesTags: ["settings", "event", "payment", "user", "service"],
+    }),
   }),
 });
 
-export const { useGetPlatformSettingsQuery, useUpdatePlatformSettingsMutation } = settingsApi;
+export const {
+  useGetPlatformSettingsQuery,
+  useUpdatePlatformSettingsMutation,
+  useGetCompanyInfoQuery,
+  useUpdateCompanyInfoMutation,
+  useGetAuditLogsAdminQuery,
+} = settingsApi;

@@ -3,14 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, ArrowUp, Mail, MapPin, ScanFace } from "lucide-react";
+import { ArrowRight, ArrowUp, Mail, MapPin, Phone, ScanFace } from "lucide-react";
 import toast from "react-hot-toast";
 import Container from "./Container";
 import EventoraLogo from "./EventoraLogo";
+import { useGetCompanyInfoQuery } from "@/redux/features/settings/settingsApi";
+import { DEFAULT_COMPANY_INFO } from "@/lib/companySeo";
 
 export default function Footer() {
   const pathname = usePathname();
   const [email, setEmail] = useState("");
+  const { data: companyRes } = useGetCompanyInfoQuery();
+  const company = companyRes?.data || DEFAULT_COMPANY_INFO;
 
   if (
     pathname?.startsWith("/dashboard") ||
@@ -44,31 +48,41 @@ export default function Footer() {
           <div className="lg:col-span-4 space-y-5">
             <EventoraLogo size="md" inverted />
             <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
-              Bangladesh&apos;s all-in-one event management marketplace and AI-powered guest photo delivery platform. Plan, book, and cherish every celebration.
+              {company.description}
             </p>
 
             <div className="space-y-2 text-xs text-slate-300">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-[#F5B942] shrink-0" />
-                <span>Dhaka, Bangladesh · Serving 64 Districts</span>
+                <span>
+                  {company.address} &middot; {company.city}, {company.country}
+                </span>
               </div>
+              {company.phone && (
+                <div className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <a href={`tel:${company.phone}`} className="hover:text-white transition-colors">
+                    {company.phone}
+                  </a>
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#A78BFA] shrink-0" />
                 <a
-                  href="mailto:support@eventora.com.bd"
+                  href={`mailto:${company.supportEmail || company.email}`}
                   className="hover:text-white transition-colors"
                 >
-                  support@eventora.com.bd
+                  {company.supportEmail || company.email}
                 </a>
               </div>
             </div>
 
             <div className="flex items-center gap-2.5 pt-1">
               <a
-                href="https://facebook.com"
+                href={company.facebookUrl || "https://facebook.com"}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Eventora on Facebook"
+                aria-label={`${company.companyName} on Facebook`}
                 className="w-10 h-10 rounded-xl bg-white/8 hover:bg-[#7C3AED] border border-white/10 flex items-center justify-center text-slate-200 hover:text-white transition-colors"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -77,10 +91,10 @@ export default function Footer() {
               </a>
 
               <a
-                href="https://youtube.com"
+                href={company.youtubeUrl || "https://youtube.com"}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Eventora on YouTube"
+                aria-label={`${company.companyName} on YouTube`}
                 className="w-10 h-10 rounded-xl bg-white/8 hover:bg-[#7C3AED] border border-white/10 flex items-center justify-center text-slate-200 hover:text-white transition-colors"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -89,10 +103,10 @@ export default function Footer() {
               </a>
 
               <a
-                href="https://instagram.com"
+                href={company.instagramUrl || "https://instagram.com"}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Eventora on Instagram"
+                aria-label={`${company.companyName} on Instagram`}
                 className="w-10 h-10 rounded-xl bg-white/8 hover:bg-[#7C3AED] border border-white/10 flex items-center justify-center text-slate-200 hover:text-white transition-colors"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -101,10 +115,10 @@ export default function Footer() {
               </a>
 
               <a
-                href="https://linkedin.com"
+                href={company.linkedinUrl || "https://linkedin.com"}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Eventora on LinkedIn"
+                aria-label={`${company.companyName} on LinkedIn`}
                 className="w-10 h-10 rounded-xl bg-white/8 hover:bg-[#7C3AED] border border-white/10 flex items-center justify-center text-slate-200 hover:text-white transition-colors"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -234,7 +248,9 @@ export default function Footer() {
 
         {/* Bottom Legal Bar */}
         <div className="pt-8 mt-12 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <div>&copy; {new Date().getFullYear()} Eventora. All rights reserved.</div>
+          <div>
+            &copy; {new Date().getFullYear()} {company.legalName || company.companyName}. All rights reserved.
+          </div>
 
           <div className="flex items-center gap-5">
             <Link href="/terms" className="hover:text-white transition-colors">

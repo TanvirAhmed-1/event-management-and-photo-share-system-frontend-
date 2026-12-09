@@ -263,6 +263,8 @@ function ServicesExplorer() {
       pkgs.length > 0
         ? Math.max(...pkgs.map((p: any) => Number(p.price || 0)))
         : Number(s.basePrice || 0);
+    const dailyStock = Number(s.dailyStock ?? 3);
+    const isZeroStock = dailyStock <= 0;
 
     return (
       <div
@@ -397,15 +399,32 @@ function ServicesExplorer() {
               <span className="text-sm sm:text-base font-black text-[#7C3AED] tabular-nums truncate block">
                 {priceLabel}
               </span>
+              <span
+                className={`inline-block mt-0.5 text-[10px] font-bold tabular-nums ${
+                  isZeroStock ? "text-rose-600" : "text-emerald-700"
+                }`}
+              >
+                {isZeroStock ? "Out of Stock" : `${dailyStock} slots/day available`}
+              </span>
             </div>
 
-            <Link
-              href="/events/new"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0"
-            >
-              <span>Book Tier</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            {isZeroStock ? (
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold cursor-not-allowed whitespace-nowrap shrink-0"
+              >
+                <span>Out of Stock</span>
+              </button>
+            ) : (
+              <Link
+                href="/events/new"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0"
+              >
+                <span>Book Tier</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
           </div>
         </div>
       </div>

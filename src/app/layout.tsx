@@ -7,6 +7,7 @@ import MobileBottomNav from "@/components/shared/MobileBottomNav";
 import Footer from "@/components/shared/Footer";
 import AIChatWidget from "@/components/AIChatWidget";
 import ThreeDBackground from "@/components/shared/ThreeDBackground";
+import { getCompanyInfoServer, safeUrl } from "@/lib/companySeo";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -20,70 +21,117 @@ const outfit = Outfit({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Eventora — #1 Event Management Platform & AI Photo Share in Bangladesh",
-  description:
-    "Plan your perfect event with Eventora. Discover top services, delicious food, expert vendors, curated packages, and instant AI photo sharing for Weddings, Birthdays, and Corporate Events.",
-  keywords: [
-    "Eventora",
-    "event management Bangladesh",
-    "wedding planner Dhaka",
-    "AI photo finder",
-    "wedding catering Bangladesh",
-    "stage decoration Dhaka",
-    "event photography Bangladesh",
-    "kacchi biryani catering",
-  ],
-  authors: [{ name: "Eventora Team", url: "https://eventora.com.bd" }],
-  creator: "Eventora",
-  icons: {
-    icon: [
-      {
-        url: "/icon.svg",
-        type: "image/svg+xml",
-      },
-    ],
-  },
-  openGraph: {
-    title: "Eventora — Plan Your Perfect Event",
-    description: "Discover top services, delicious food, and expert vendors with AI photo sharing.",
-    url: "https://eventora.com.bd",
-    siteName: "Eventora",
-    locale: "en_BD",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Eventora — Event Management & AI Photo Share",
-    description: "Discover top services, delicious food, expert vendors, and instant AI selfie photo sharing.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const company = await getCompanyInfoServer();
+  const baseUrl = safeUrl(company.siteUrl);
+  const canonical = company.canonicalUrl || company.siteUrl || "https://eventora.com.bd";
 
-export default function RootLayout({
+  return {
+    metadataBase: baseUrl,
+    title: {
+      default: company.seoTitle,
+      template: company.seoTitleTemplate || `%s | ${company.companyName}`,
+    },
+    description: company.seoDescription,
+    keywords: company.seoKeywords?.length ? company.seoKeywords : undefined,
+    authors: [{ name: company.companyName, url: canonical }],
+    creator: company.companyName,
+    alternates: {
+      canonical,
+    },
+    robots: {
+      index: company.robotsIndex !== false,
+      follow: company.robotsIndex !== false,
+    },
+    ...(company.googleVerification
+      ? { verification: { google: company.googleVerification } }
+      : {}),
+    icons: {
+      icon: [
+        {
+          url: company.faviconUrl || "/icon.svg",
+          type: company.faviconUrl ? undefined : "image/svg+xml",
+        },
+      ],
+    },
+    openGraph: {
+      title: company.seoTitle,
+      description: company.seoDescription,
+      url: canonical,
+      siteName: company.companyName,
+      locale: "en_BD",
+      type: "website",
+      ...(company.ogImageUrl ? { images: [{ url: company.ogImageUrl }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: company.seoTitle,
+      description: company.seoDescription,
+      ...(company.ogImageUrl ? { images: [company.ogImageUrl] } : {}),
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const company = await getCompanyInfoServer();
+  const sameAs = [
+    company.facebookUrl,
+    company.instagramUrl,
+    company.youtubeUrl,
+    company.linkedinUrl,
+  ].filter(Boolean);
+
   const schemaJson = {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "Eventora",
-    "url": "https://eventora.com.bd",
-    "description": "Bangladesh's premier event management marketplace with AI face-matching photo distribution.",
-    "applicationCategory": "EventManagementApplication",
-    "operatingSystem": "All",
-    "areaServed": "Bangladesh",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: company.companyName,
+        legalName: company.legalName,
+        url: company.siteUrl,
+        ...(company.logoUrl ? { logo: company.logoUrl } : {}),
+        email: company.supportEmail || company.email,
+        telephone: company.phone,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: company.address,
+          addressLocality: company.city,
+          addressCountry: company.country,
+        },
+        sameAs,
+      },
+      {
+        "@type": "WebApplication",
+        name: company.companyName,
+        url: company.siteUrl,
+        description: company.seoDescription || company.description,
+        applicationCategory: "EventManagementApplication",
+        operatingSystem: "All",
+        areaServed: company.country,
+      },
+    ],
   };
 
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable} h-full scroll-smooth antialiased`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${outfit.variable} h-full scroll-smooth antialiased`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaJson) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] selection:bg-[#7C3AED]/20 selection:text-[#7C3AED] font-sans antialiased" suppressHydrationWarning>
+      <body
+        className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] selection:bg-[#7C3AED]/20 selection:text-[#7C3AED] font-sans antialiased"
+        suppressHydrationWarning
+      >
         <Providers>
           <ThreeDBackground />
           <Navbar />

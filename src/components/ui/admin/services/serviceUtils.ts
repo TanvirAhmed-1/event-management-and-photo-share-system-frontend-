@@ -49,6 +49,7 @@ export interface ServiceFormState {
   aiPhotoShareMode: AiPhotoMode;
   aiAddonPrice: string;
   defaultStoragePlanId: string;
+  dailyStock: string;
   isActive: boolean;
 }
 
@@ -71,6 +72,7 @@ export const INITIAL_SERVICE_FORM: ServiceFormState = {
   aiPhotoShareMode: "NONE",
   aiAddonPrice: "",
   defaultStoragePlanId: "",
+  dailyStock: "3",
   isActive: true,
 };
 
@@ -120,6 +122,8 @@ export function serviceToFormState(s: ServiceItem): ServiceFormState {
         ? String(s.aiAddonPrice)
         : "",
     defaultStoragePlanId: s.defaultStoragePlanId || "",
+    dailyStock:
+      s.dailyStock !== null && s.dailyStock !== undefined ? String(s.dailyStock) : "3",
     isActive: Boolean(s.isActive),
   };
 }
@@ -151,6 +155,7 @@ export function buildServicePayload(form: ServiceFormState): Record<string, any>
     aiAddonPrice:
       form.aiPhotoShareMode === "ADDON" ? toFloatOrNull(form.aiAddonPrice) : null,
     defaultStoragePlanId: form.defaultStoragePlanId || null,
+    dailyStock: toIntOrNull(form.dailyStock) ?? 3,
   };
 }
 

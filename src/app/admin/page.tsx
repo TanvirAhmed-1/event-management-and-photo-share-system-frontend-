@@ -9,6 +9,7 @@ import { useGetAllEventPackagesQuery } from "@/redux/features/eventPackage/event
 import { useGetAllServicesQuery } from "@/redux/features/serviceCatalog/serviceCatalogApi";
 import { useGetAllFoodItemsQuery } from "@/redux/features/food/foodApi";
 import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
+import { useGetAdminEventPaymentOverviewQuery } from "@/redux/features/payment/paymentApi";
 import {
   ShieldCheck,
   Layers,
@@ -17,19 +18,23 @@ import {
   Package,
   Users,
   Calendar,
-  ArrowRight,
   CalendarClock,
   Wallet,
+  CreditCard,
+  Boxes,
+  Settings,
+  Globe,
 } from "lucide-react";
 
 import AdminStats from "@/components/ui/admin/overview/AdminStats";
 import AdminAnalyticsCharts from "@/components/ui/admin/overview/AdminAnalyticsCharts";
 import AdminDateBookingsOverview from "@/components/ui/admin/overview/AdminDateBookingsOverview";
-import AdminEvents from "@/components/ui/admin/events/AdminEvents";
+import AdminActionQueue from "@/components/ui/admin/overview/AdminActionQueue";
+import AdminQuickModulesGrid, {
+  QuickModuleCardItem,
+} from "@/components/ui/admin/overview/AdminQuickModulesGrid";
+import AdminAuditFeed from "@/components/ui/admin/overview/AdminAuditFeed";
 
-/**
- * Super Admin overview dashboard showing live KPIs, quick module links, and recent events/users.
- */
 export default function AdminDashboardPage() {
   const { user } = useAppSelector((state) => state.auth);
 
@@ -39,29 +44,48 @@ export default function AdminDashboardPage() {
   const { data: servicesRes } = useGetAllServicesQuery({ includeInactive: true });
   const { data: foodRes } = useGetAllFoodItemsQuery({ includeInactive: true });
   const { data: eventTypesRes } = useGetAllEventTypesQuery({ includeInactive: true });
+  const { data: paymentRes } = useGetAdminEventPaymentOverviewQuery();
 
   const events = useMemo(() => eventsRes?.data || [], [eventsRes]);
   const services = useMemo(() => servicesRes?.data || [], [servicesRes]);
   const eventPackages = useMemo(() => eventPackagesRes?.data || [], [eventPackagesRes]);
+  const paymentKpis = paymentRes?.data?.kpis;
 
   const kpis = useMemo(() => {
     let packageBookings = 0;
     let customBookings = 0;
     let pendingCount = 0;
     let confirmedRevenue = 0;
+    let upcoming7Days = 0;
+
+    const now = Date.now();
+    const sevenDaysLater = now + 7 * 24 * 60 * 60 * 1000;
 
     for (const ev of events) {
       if (ev.bookingMode === "PACKAGE" || ev.eventPackageId) packageBookings += 1;
       else customBookings += 1;
 
-      if (ev.status === "DRAFT" || ev.status === "BOOKING_IN_PROGRESS" || ev.status === "PLANNING") {
+      if (
+        ev.status === "DRAFT" ||
+        ev.status === "BOOKING_IN_PROGRESS" ||
+        ev.status === "PLANNING"
+      ) {
         pendingCount += 1;
       }
 
       if (ev.status === "CONFIRMED" || ev.status === "COMPLETED") {
         confirmedRevenue += Number(ev.budget?.grandTotal || ev.eventPackage?.basePrice || 0);
       }
+
+      if (ev.eventDate && ev.status !== "CANCELLED") {
+        const ts = new Date(ev.eventDate).getTime();
+        if (ts >= now - 86400000 && ts <= sevenDaysLater) upcoming7Days += 1;
+      }
     }
+
+    const lowStockCount = services.filter(
+      (s: any) => s.isActive !== false && Number(s.dailyStock ?? 3) <= 1
+    ).length;
 
     const serviceTierCount = services.reduce(
       (sum: number, s: any) => sum + (Array.isArray(s.packages) ? s.packages.length : 0),
@@ -74,104 +98,130 @@ export default function AdminDashboardPage() {
       pendingCount,
       confirmedRevenue,
       serviceTierCount,
+      lowStockCount,
+      upcoming7Days,
     };
   }, [events, services]);
 
-  const modules = [
+  const modules: QuickModuleCardItem[] = [
     {
-      title: "Event Types & Matrix",
-      description: "Assign valid services and catering dishes for each event category.",
-      href: "/admin/event-types",
-      count: `${eventTypesRes?.data?.length || 0} categories`,
-      icon: Layers,
-      accent: "bg-purple-50 text-[#7C3AED] border-purple-200/80",
+      title: "Payments & Installments",
+      description: "Track 30/50/20% stages, bKash TXNs & record office cash payments.",
+      href: "/admin/payments",
+      count: `৳${Number(paymentKpis?.totalCollected || 0).toLocaleString()} paid`,
+      icon: CreditCard,
+      accent: "bg-pink-50 text-[#E2136E] border-pink-200/80",
     },
     {
-      title: "Services & 3-Tier Pricing",
-      description: "Photography, food buffets, lighting, AI storage & 3-tier prices.",
-      href: "/admin/services",
-      count: `${services.length} services · ${kpis.serviceTierCount} tiers`,
-      icon: Wrench,
-      accent: "bg-indigo-50 text-indigo-600 border-indigo-200/80",
-    },
-    {
-      title: "Food & Catering",
-      description: "Buffet courses, per-plate dishes, dietary labels & dish photos.",
-      href: "/admin/food",
-      count: `${foodRes?.data?.length || 0} menu items`,
-      icon: Utensils,
-      accent: "bg-amber-50 text-amber-600 border-amber-200/80",
-    },
-    {
-      title: "Event Celebration Packages",
-      description: "Wedding, Birthday & Corporate packages with bundled services.",
-      href: "/admin/packages",
-      count: `${eventPackages.length} packages`,
-      icon: Package,
-      accent: "bg-emerald-50 text-emerald-600 border-emerald-200/80",
-    },
-    {
-      title: "Date Schedule & Crew",
-      description: "Calendar capacity, date blocks & worker position roster.",
-      href: "/admin/schedule",
-      count: `${events.length} dates`,
-      icon: CalendarClock,
-      accent: "bg-violet-50 text-[#7C3AED] border-violet-200/80",
-    },
-    {
-      title: "Event Accounting & P&L",
-      description: "Worker wages, bonuses, allowances, expenses & net profit reports.",
-      href: "/admin/accounting",
-      count: "Live P&L",
-      icon: Wallet,
-      accent: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-    },
-    {
-      title: "Platform Events & Requests",
-      description: "Inspect custom builds, edit user bookings & approve dates.",
+      title: "Platform Events & Bookings",
+      description: "Inspect bookings, approve dates, edit items & collect payments.",
       href: "/admin/events",
       count: `${events.length} bookings`,
       icon: Calendar,
       accent: "bg-sky-50 text-sky-600 border-sky-200/80",
     },
     {
-      title: "Users & Hosts",
-      description: "Audit registered accounts, statuses & assigned plans.",
+      title: "Services & Daily Stock",
+      description: "Manage 3-tier prices, daily stock caps & date-specific overrides.",
+      href: "/admin/services?tab=stock",
+      count: `${services.length} services`,
+      icon: Boxes,
+      accent: "bg-indigo-50 text-indigo-600 border-indigo-200/80",
+    },
+    {
+      title: "Date Schedule & Crew",
+      description: "Calendar capacity blocks, daily events & crew position roster.",
+      href: "/admin/schedule",
+      count: `${kpis.upcoming7Days} in 7d`,
+      icon: CalendarClock,
+      accent: "bg-violet-50 text-[#7C3AED] border-violet-200/80",
+    },
+    {
+      title: "Event Accounting & P&L",
+      description: "Worker wages, bonuses, expenses & net profit reports.",
+      href: "/admin/accounting",
+      count: "Live P&L",
+      icon: Wallet,
+      accent: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+    },
+    {
+      title: "Company Profile & SEO",
+      description: "Manage company info, Google SERP meta, keywords & cities.",
+      href: "/admin/settings",
+      count: "Dynamic SEO",
+      icon: Globe,
+      accent: "bg-purple-50 text-[#7C3AED] border-purple-200/80",
+    },
+    {
+      title: "Users & Admin Team",
+      description: "Create Admin accounts, assign roles & audit host plans.",
       href: "/admin/users",
       count: `${usersRes?.data?.length || 0} accounts`,
       icon: Users,
       accent: "bg-rose-50 text-rose-600 border-rose-200/80",
     },
+    {
+      title: "Packages & Catering",
+      description: `${eventPackages.length} bundles, ${foodRes?.data?.length || 0} dishes & ${eventTypesRes?.data?.length || 0} categories.`,
+      href: "/admin/packages",
+      count: `${eventPackages.length} packs`,
+      icon: Package,
+      accent: "bg-amber-50 text-amber-600 border-amber-200/80",
+    },
   ];
 
   return (
-    <div className="max-w-[1240px] mx-auto space-y-8 motion-preset-slide-up-sm motion-preset-fade motion-duration-500">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+    <div className="max-w-[1280px] mx-auto space-y-7 motion-preset-slide-up-sm motion-preset-fade motion-duration-500">
+      {/* Executive Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200/80">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-[11px] font-bold border border-purple-200 mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Super Admin Management Suite</span>
+            <span>Executive Operations Command Center</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#172554] tracking-tight">
             Eventora Administration
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Govern categories, 3-tier services, catering menus, celebration packages, and custom event bookings.
+            Monitor daily priority tasks, percentage payments, service stock capacity, crew schedules, and live SEO.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-500">
-            Logged in as:
-          </span>
-          <span className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#172554] shadow-xs">
-            {user?.name || "Admin"} ({user?.role || "SUPER_ADMIN"})
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/payments"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#E2136E] hover:bg-[#c80e60] text-white text-xs font-extrabold shadow-xs transition"
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>Collect Office Payment</span>
+          </Link>
+          <Link
+            href="/admin/services?tab=stock"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-purple-50 border border-slate-200 text-[#172554] text-xs font-bold transition"
+          >
+            <Wrench className="w-4 h-4 text-[#7C3AED]" />
+            <span>Stock Desk</span>
+          </Link>
+          <Link
+            href="/admin/settings"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#172554] hover:bg-[#1e3a8a] text-white text-xs font-bold transition"
+          >
+            <Settings className="w-4 h-4 text-[#F5B942]" />
+            <span>Company &amp; SEO</span>
+          </Link>
         </div>
       </div>
 
-      {/* Statistics Overview Bar */}
+      {/* 1. Needs Your Attention Action Queue */}
+      <AdminActionQueue
+        unpaidEventsCount={Number(paymentKpis?.unpaidEventsCount || 0)}
+        totalDueAmount={Number(paymentKpis?.totalDue || 0)}
+        pendingApprovalCount={kpis.pendingCount}
+        lowStockCount={kpis.lowStockCount}
+        upcoming7DaysCount={kpis.upcoming7Days}
+      />
+
+      {/* 2. KPI Metrics Strip */}
       <AdminStats
         userCount={usersRes?.data?.length || 0}
         eventCount={events.length}
@@ -185,67 +235,26 @@ export default function AdminDashboardPage() {
         eventPackageCount={eventPackages.length}
       />
 
-      {/* Live Business Intelligence Charts & CSV Reports */}
+      {/* 3. Analytics Charts & Export */}
       <AdminAnalyticsCharts
         events={events}
         users={usersRes?.data || []}
         eventTypes={eventTypesRes?.data || []}
       />
 
-      {/* Date-Based Event Bookings Calendar & Day Inspector */}
+      {/* 4. Interactive Date Bookings & Schedule */}
       <AdminDateBookingsOverview fallbackEvents={events} />
 
-      {/* Quick Module Cards */}
-      <div>
-        <div className="mb-4">
-          <h2 className="text-lg font-extrabold text-[#172554]">
-            Management Modules
-          </h2>
-          <p className="text-xs text-slate-500">
-            Jump directly to any catalog, package builder, or booking request module below.
-          </p>
-        </div>
+      {/* 5. Quick Administration Module Directory */}
+      <AdminQuickModulesGrid modules={modules} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {modules.map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <Link
-                key={mod.href}
-                href={mod.href}
-                className="group p-5 rounded-2xl bg-white border border-slate-200/80 hover:border-[#7C3AED]/50 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div
-                    className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${mod.accent}`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-[10px] font-bold text-slate-600">
-                    {mod.count}
-                  </span>
-                </div>
+      {/* 6. Live System & Financial Audit Trail */}
+      <AdminAuditFeed />
 
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition">
-                      {mod.title}
-                    </h3>
-                    <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#7C3AED] group-hover:translate-x-0.5 transition" />
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    {mod.description}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Live Operations Overview */}
-      <div className="space-y-8">
-        <AdminEvents />
+      <div className="hidden">
+        <span>{user?.name}</span>
+        <span>{Layers.displayName}</span>
+        <span>{Utensils.displayName}</span>
       </div>
     </div>
   );

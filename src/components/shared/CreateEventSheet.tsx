@@ -22,12 +22,15 @@ import {
   Minus,
   Search,
   X,
+  Wallet,
 } from "lucide-react";
 import {
   useCreateEventMutation,
   useUpdateEventMutation,
   useGetDateAvailabilityQuery,
+  useCheckVendorAvailabilityQuery,
 } from "@/redux/features/event/eventApi";
+import { useInitiateBkashPaymentMutation } from "@/redux/features/payment/paymentApi";
 import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
 import {
   useGetAllEventPackagesQuery,
@@ -47,7 +50,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -98,7 +100,9 @@ export default function CreateEventSheet({
 
   const [createEvent, { isLoading: isCreating }] = useCreateEventMutation();
   const [updateEvent, { isLoading: isUpdating }] = useUpdateEventMutation();
-  const isSaving = isCreating || isUpdating;
+  const [initiateBkash, { isLoading: isInitiatingBkash }] =
+    useInitiateBkashPaymentMutation();
+  const isSaving = isCreating || isUpdating || isInitiatingBkash;
 
   const eventTypes = useMemo(() => eventTypesRes?.data || [], [eventTypesRes]);
   const eventPackages = useMemo(
@@ -123,6 +127,10 @@ export default function CreateEventSheet({
   const [selectedPackageId, setSelectedPackageId] = useState<string>("");
   const [title, setTitle] = useState("");
   const [eventDate, setEventDate] = useState("");
+  const { data: serviceAvailabilityRes } = useCheckVendorAvailabilityQuery(
+    { date: eventDate, excludeEventId: editingEvent?.id },
+    { skip: !open || !eventDate }
+  );
   const [venue, setVenue] = useState("");
   const [guestCount, setGuestCount] = useState(120);
   const [notes, setNotes] = useState("");
@@ -339,13 +347,39 @@ export default function CreateEventSheet({
     { total: number; confirmed: number; pending: number; isFull: boolean }
   > = availabilityRes?.data?.dates || {};
 
+  const isDateBlockedByStock = Boolean(serviceAvailabilityRes?.data?.isDateBlocked);
+  const serviceStocks: Record<
+    string,
+    {
+      effectiveStock: number;
+      bookedCount: number;
+      remainingStock: number;
+      isSoldOut: boolean;
+    }
+  > = serviceAvailabilityRes?.data?.serviceStocks || {};
+  const bookedServiceIds: string[] = serviceAvailabilityRes?.data?.bookedServiceIds || [];
+
   const selectedDateObj = eventDate
     ? new Date(`${eventDate}T00:00:00`)
     : undefined;
   const selectedDateStats = eventDate ? dateSummary[eventDate] : undefined;
-  const isDateBlocked = Boolean(
-    !isEditMode && selectedDateStats?.isFull && !settings.allowSameDateRequests
-  );
+  const isDateBlocked =
+    isDateBlockedByStock ||
+    Boolean(!isEditMode && selectedDateStats?.isFull && !settings.allowSameDateRequests);
+
+  const getServiceStockMeta = (srv: ServiceItem) => {
+    const info = serviceStocks[srv.id];
+    const effectiveStock = info ? info.effectiveStock : Number(srv.dailyStock ?? 3);
+    const remainingStock = info ? info.remainingStock : effectiveStock;
+    const bookedCount = info?.bookedCount ?? 0;
+    const isSoldOut =
+      isDateBlocked ||
+      effectiveStock <= 0 ||
+      remainingStock <= 0 ||
+      bookedServiceIds.includes(srv.id) ||
+      Boolean(info?.isSoldOut);
+    return { effectiveStock, remainingStock, bookedCount, isSoldOut };
+  };
   const hasConflictWarning = Boolean(
     selectedDateStats &&
       selectedDateStats.total >= settings.maxEventsPerDay &&
@@ -479,25 +513,74 @@ export default function CreateEventSheet({
     packageIncludedFoodIds,
   ]);
 
+  // Auto-strip sold-out custom services if user changes eventDate inside CreateEventSheet
+  useEffect(() => {
+    if (!open || !eventDate || !serviceAvailabilityRes?.data) return;
+    const srvMap = new Map(allServices.map((s) => [s.id, s]));
+    const removed: string[] = [];
+
+    setSelectedServices((prev) => {
+      let changed = false;
+      const next: Record<string, SelectedServiceConfig> = {};
+      for (const [id, cfg] of Object.entries(prev)) {
+        const srv = srvMap.get(id);
+        if (!srv) continue;
+        const { remainingStock, isSoldOut } = getServiceStockMeta(srv);
+        if (isSoldOut || remainingStock <= 0) {
+          removed.push(srv.name);
+          changed = true;
+          continue;
+        }
+        if (cfg.quantity > remainingStock) {
+          next[id] = { ...cfg, quantity: remainingStock };
+          changed = true;
+        } else {
+          next[id] = cfg;
+        }
+      }
+      if (!changed) return prev;
+      return next;
+    });
+
+    if (removed.length > 0) {
+      toast.error(
+        `Removed out-of-stock service(s) for ${eventDate}: ${removed.join(", ")}`
+      );
+    }
+  }, [open, eventDate, serviceAvailabilityRes, allServices]);
+
   const toggleServiceSelection = (srv: ServiceItem) => {
     if (bookingMode === "PACKAGE" && packageIncludedServiceIds.has(srv.id)) {
       return;
     }
+    if (selectedServices[srv.id]) {
+      setSelectedServices((prev) => {
+        const next = { ...prev };
+        delete next[srv.id];
+        return next;
+      });
+      return;
+    }
+    const { isSoldOut, remainingStock } = getServiceStockMeta(srv);
+    if (isSoldOut || remainingStock <= 0) {
+      toast.error(
+        eventDate
+          ? `${srv.name} is out of stock on ${eventDate} and cannot be added.`
+          : `${srv.name} is currently out of stock (0 available) and cannot be added.`
+      );
+      return;
+    }
     setSelectedServices((prev) => {
       const next = { ...prev };
-      if (next[srv.id]) {
-        delete next[srv.id];
-      } else {
-        const defaultTier = srv.packages?.[0];
-        next[srv.id] = {
-          serviceId: srv.id,
-          packageId: defaultTier?.id,
-          quantity: srv.minQuantity || 1,
-          hours: srv.minHours || 2,
-          days: srv.minDays || 1,
-          includeAiAddon: false,
-        };
-      }
+      const defaultTier = srv.packages?.[0];
+      next[srv.id] = {
+        serviceId: srv.id,
+        packageId: defaultTier?.id,
+        quantity: srv.minQuantity || 1,
+        hours: srv.minHours || 2,
+        days: srv.minDays || 1,
+        includeAiAddon: false,
+      };
       return next;
     });
   };
@@ -521,10 +604,17 @@ export default function CreateEventSheet({
     field: "quantity" | "hours" | "days",
     delta: number
   ) => {
+    const srv = allServices.find((s) => s.id === serviceId);
+    const maxQty = srv ? Math.max(1, getServiceStockMeta(srv).remainingStock) : 100;
+
     setSelectedServices((prev) => {
       const existing = prev[serviceId];
       if (!existing) return prev;
-      const nextVal = Math.max(1, (existing[field] || 1) + delta);
+      let nextVal = Math.max(1, (existing[field] || 1) + delta);
+      if (field === "quantity" && nextVal > maxQty) {
+        toast.error(`Only ${maxQty} slot(s) available for ${srv?.name || "this service"}.`);
+        nextVal = maxQty;
+      }
       return {
         ...prev,
         [serviceId]: { ...existing, [field]: nextVal },
@@ -569,15 +659,32 @@ export default function CreateEventSheet({
         );
         return;
       }
+      const soldOutSelected = Object.values(selectedServices).filter((cfg) => {
+        const srv = allServices.find((s) => s.id === cfg.serviceId);
+        if (!srv) return true;
+        const { isSoldOut, remainingStock } = getServiceStockMeta(srv);
+        return isSoldOut || cfg.quantity > remainingStock;
+      });
+      if (soldOutSelected.length > 0) {
+        toast.error("Please remove out-of-stock services before continuing.");
+        return;
+      }
       setStep(3);
     }
   };
 
-  const handleConfirmBooking = async () => {
+  const handleConfirmBooking = async (checkoutMode: "BKASH" | "LATER" = "BKASH") => {
     if (!token) {
       toast.error("Please sign in to confirm your event booking!");
       onOpenChange(false);
-      router.push("/login");
+      const currentPath =
+        typeof window !== "undefined" ? window.location.pathname : "/packages";
+      router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+
+    if (isDateBlocked) {
+      toast.error("Selected date is blocked. Please choose another date.");
       return;
     }
 
@@ -594,6 +701,17 @@ export default function CreateEventSheet({
         days: s.days,
         includeAiAddon: s.includeAiAddon,
       }));
+
+    const outOfStockAttempt = customServicesPayload.some((s) => {
+      const srv = allServices.find((item) => item.id === s.serviceId);
+      if (!srv) return true;
+      const { isSoldOut, remainingStock } = getServiceStockMeta(srv);
+      return isSoldOut || s.quantity > remainingStock;
+    });
+    if (outOfStockAttempt) {
+      toast.error("One or more selected services are out of stock. Please update your selection.");
+      return;
+    }
 
     const customFoodsPayload = selectedFoodIds
       .filter(
@@ -643,21 +761,42 @@ export default function CreateEventSheet({
           autoConfirm: true,
         }).unwrap();
 
+        const createdId = res?.data?.id;
+
+        if (checkoutMode === "BKASH" && createdId) {
+          const bkashRes = await initiateBkash({
+            eventId: createdId,
+            milestone: "ADVANCE",
+          }).unwrap();
+          if (bkashRes?.data?.bkashURL) {
+            toast.success("Booking reserved! Opening bKash Sandbox checkout...");
+            onOpenChange(false);
+            onCreated?.(createdId);
+            if (bkashRes.data.bkashURL.startsWith("http")) {
+              window.location.href = bkashRes.data.bkashURL;
+            } else {
+              router.push(bkashRes.data.bkashURL);
+            }
+            return;
+          }
+        }
+
         if (res?.data?.dateConflictWarning) {
           toast.success(
-            "Event booked! Note: This date has other bookings — Admin will confirm schedule priority.",
+            "Event reserved! Complete your 30% Advance from the event dashboard to confirm.",
             { duration: 5000 }
           );
         } else {
           toast.success(
-            bookingMode === "PACKAGE"
-              ? "Event package booked successfully!"
-              : "Custom event package created & booked!"
+            "Event saved! Pay 30% Booking Advance to confirm and unlock AI Photo Cloud."
           );
         }
 
         onOpenChange(false);
-        onCreated?.(res?.data?.id);
+        onCreated?.(createdId);
+        if (createdId) {
+          router.push(`/dashboard/events/${createdId}`);
+        }
       }
     } catch (err: any) {
       toast.error(err?.data?.message || "Failed to save event booking");
@@ -668,7 +807,7 @@ export default function CreateEventSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onClose={() => onOpenChange(false)}
-        className="max-w-3xl max-h-[88vh] flex flex-col overflow-hidden p-0"
+        className="max-w-3xl h-[88vh] max-h-[88vh] flex flex-col overflow-hidden p-0 sm:p-0"
       >
         {/* Header with Interactive Step Indicator */}
         <DialogHeader className="px-5 pt-4 pb-3 mb-0 border-b border-slate-100 shrink-0">
@@ -716,8 +855,8 @@ export default function CreateEventSheet({
         </DialogHeader>
 
         {/* Scrollable Step Body */}
-        <ScrollArea className="flex-1 min-h-0 max-h-[calc(88vh-8.5rem)]">
-          <div className="p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+          <div className="p-4 sm:p-5 pb-8 space-y-4">
             {step === 1 && (
               <>
                 {/* 1. Booking Mode Switcher */}
@@ -1153,6 +1292,11 @@ export default function CreateEventSheet({
                         const activeTierObj = config?.packageId
                           ? srv.packages?.find((p) => p.id === config.packageId)
                           : undefined;
+                        const {
+                          effectiveStock,
+                          remainingStock,
+                          isSoldOut,
+                        } = getServiceStockMeta(srv);
 
                         return (
                           <div
@@ -1160,6 +1304,8 @@ export default function CreateEventSheet({
                             className={`p-3.5 rounded-2xl border transition flex flex-col justify-between gap-3 ${
                               isIncluded
                                 ? "border-emerald-300 bg-emerald-50/40"
+                                : isSoldOut && !isSelected
+                                ? "border-rose-200 bg-rose-50/35 opacity-75"
                                 : isSelected
                                 ? "border-[#7C3AED] bg-purple-50/40 ring-2 ring-[#7C3AED]/15 shadow-xs"
                                 : "border-slate-200 hover:border-purple-200 bg-white"
@@ -1188,14 +1334,21 @@ export default function CreateEventSheet({
                                   ) : (
                                     <button
                                       type="button"
+                                      disabled={isSoldOut && !isSelected}
                                       onClick={() => toggleServiceSelection(srv)}
                                       className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition shrink-0 ${
-                                        isSelected
-                                          ? "bg-[#7C3AED] text-white"
-                                          : "bg-slate-100 hover:bg-purple-100 text-[#172554] hover:text-[#7C3AED]"
+                                        isSoldOut && !isSelected
+                                          ? "bg-rose-100 text-rose-700 cursor-not-allowed"
+                                          : isSelected
+                                          ? "bg-[#7C3AED] text-white cursor-pointer"
+                                          : "bg-slate-100 hover:bg-purple-100 text-[#172554] hover:text-[#7C3AED] cursor-pointer"
                                       }`}
                                     >
-                                      {isSelected ? "✓ Added" : "+ Add"}
+                                      {isSoldOut && !isSelected
+                                        ? "Out of Stock"
+                                        : isSelected
+                                        ? "✓ Added"
+                                        : "+ Add"}
                                     </button>
                                   )}
                                 </div>
@@ -1206,7 +1359,7 @@ export default function CreateEventSheet({
                                   </p>
                                 )}
 
-                                <div className="mt-1.5 flex items-center justify-between">
+                                <div className="mt-1.5 flex items-center justify-between gap-2">
                                   <span className="text-xs font-extrabold text-[#7C3AED]">
                                     {isIncluded
                                       ? "৳0 (In Package)"
@@ -1214,11 +1367,20 @@ export default function CreateEventSheet({
                                       ? `৳${Number(activeTierObj.price || 0).toLocaleString()}`
                                       : `From ৳${Number(srv.basePrice || 0).toLocaleString()}`}
                                   </span>
-                                  <span className="text-[10px] text-slate-400 font-mono">
-                                    {srv.pricingModel}
-                                    {srv.packages?.length
-                                      ? ` · ${srv.packages.length} tiers`
-                                      : ""}
+                                  <span
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
+                                      isSoldOut
+                                        ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                        : eventDate && remainingStock === 1
+                                        ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                        : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    }`}
+                                  >
+                                    {isSoldOut
+                                      ? "Out of Stock"
+                                      : eventDate
+                                      ? `${remainingStock} of ${effectiveStock} Left`
+                                      : `${effectiveStock} slots/day`}
                                   </span>
                                 </div>
                               </div>
@@ -1600,14 +1762,40 @@ export default function CreateEventSheet({
                   </div>
 
                   {/* Total Box */}
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#172554]">
-                      <Receipt className="w-4 h-4 text-[#7C3AED]" />
-                      <span>Total Event Package Budget</span>
+                  <div className="pt-3 border-t border-slate-200 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#172554]">
+                        <Receipt className="w-4 h-4 text-[#7C3AED]" />
+                        <span>Total Event Package Budget</span>
+                      </div>
+                      <span className="text-lg font-extrabold text-[#7C3AED] tabular-nums">
+                        ৳{priceSummary.grandTotal.toLocaleString()}
+                      </span>
                     </div>
-                    <span className="text-lg font-extrabold text-[#7C3AED]">
-                      ৳{priceSummary.grandTotal.toLocaleString()}
-                    </span>
+
+                    {!isEditMode && priceSummary.grandTotal > 0 && (
+                      <div className="p-3 rounded-xl bg-gradient-to-r from-pink-50/80 to-purple-50/70 border border-pink-200/80 space-y-1.5 text-[11px] tabular-nums">
+                        <div className="flex items-center justify-between font-extrabold text-[#E2136E]">
+                          <span>1. Booking Advance (30% to Confirm)</span>
+                          <span>৳{Math.round(priceSummary.grandTotal * 0.3).toLocaleString()}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>2. Pre-Event (50%, 5 days prior) &bull; 3. Final (20%)</span>
+                          <span>
+                            ৳{Math.round(priceSummary.grandTotal * 0.5).toLocaleString()} + ৳
+                            {Math.max(
+                              0,
+                              priceSummary.grandTotal -
+                                Math.round(priceSummary.grandTotal * 0.3) -
+                                Math.round(priceSummary.grandTotal * 0.5)
+                            ).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-[10px] font-bold text-emerald-700">
+                          ★ Paying 30% Advance locks date stock &amp; auto-activates AI Photo Cloud
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1626,7 +1814,7 @@ export default function CreateEventSheet({
               </div>
             )}
           </div>
-        </ScrollArea>
+        </div>
 
         {/* Sticky Live Price & Navigation Footer */}
         <DialogFooter className="mt-0 px-5 py-3 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
@@ -1675,22 +1863,40 @@ export default function CreateEventSheet({
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
-            ) : (
+            ) : isEditMode ? (
               <button
                 type="button"
-                onClick={handleConfirmBooking}
+                onClick={() => handleConfirmBooking("LATER")}
                 disabled={isSaving || isDateBlocked}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] text-white text-xs font-bold shadow-md shadow-[#7C3AED]/20 disabled:opacity-50 transition"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] text-white text-xs font-bold shadow-md shadow-[#7C3AED]/20 disabled:opacity-50 transition cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>
-                  {isSaving
-                    ? "Saving..."
-                    : isEditMode
-                    ? "Update Event Booking"
-                    : "Confirm & Book Event"}
-                </span>
+                <span>{isSaving ? "Saving..." : "Update Event Booking"}</span>
               </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleConfirmBooking("LATER")}
+                  disabled={isSaving || isDateBlocked}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[#172554] text-xs font-bold disabled:opacity-50 transition cursor-pointer"
+                >
+                  <span>Save &amp; Pay Later</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleConfirmBooking("BKASH")}
+                  disabled={isSaving || isDateBlocked}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#E2136E] hover:bg-[#c80e60] text-white text-xs font-extrabold shadow-md shadow-pink-500/20 disabled:opacity-50 transition cursor-pointer tabular-nums"
+                >
+                  <Wallet className="w-3.5 h-3.5" />
+                  <span>
+                    {isSaving
+                      ? "Processing..."
+                      : `Pay 30% bKash (৳${Math.round(priceSummary.grandTotal * 0.3).toLocaleString()})`}
+                  </span>
+                </button>
+              </div>
             )}
           </div>
         </DialogFooter>

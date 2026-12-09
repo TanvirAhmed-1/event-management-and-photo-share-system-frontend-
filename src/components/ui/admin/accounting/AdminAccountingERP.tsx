@@ -20,6 +20,7 @@ import EventPnLDrilldownSheet from "./EventPnLDrilldownSheet";
 import SettlePayrollDialog from "./SettlePayrollDialog";
 import StaffMemberSheet from "./StaffMemberSheet";
 import MasterPnLPrintDialog from "./MasterPnLPrintDialog";
+import ClientPaymentsTab from "./ClientPaymentsTab";
 
 /**
  * Eventora Executive Accounting, Worker Payroll/Benefits & Per-Event P&L ERP Console.
@@ -84,6 +85,10 @@ export default function AdminAccountingERP() {
             <FileSpreadsheet className="w-3.5 h-3.5 text-amber-600" />
             <span>Financial Reports &amp; Exports</span>
           </TabsTrigger>
+          <TabsTrigger value="payments">
+            <Wallet className="w-3.5 h-3.5 text-[#E2136E]" />
+            <span>Client Payments (bKash)</span>
+          </TabsTrigger>
         </TabsList>
 
         <EventPnLTab
@@ -118,6 +123,8 @@ export default function AdminAccountingERP() {
           onExportPayrollCsv={() => exportPayrollCsv(erp.allAssignments, dateStamp)}
           onExportExpensesCsv={() => exportExpensesCsv(erp.allExpenses, dateStamp)}
         />
+
+        <ClientPaymentsTab eventLedgers={erp.eventLedgers} />
       </Tabs>
 
       <EventPnLDrilldownSheet

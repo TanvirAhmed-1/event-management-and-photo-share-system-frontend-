@@ -26,6 +26,7 @@ interface EventsLedgerTableProps {
   isUpdatingStatus: boolean;
   onInspect: (event: any) => void;
   onEdit: (event: any) => void;
+  onCollectPayment: (event: any) => void;
   onStatusDecision: (event: any, status: EventStatusDecision) => void;
   onToggleActive: (eventId: string, title: string) => void;
   onDelete: (eventId: string, title: string) => void;
@@ -42,6 +43,7 @@ export default function EventsLedgerTable({
   isUpdatingStatus,
   onInspect,
   onEdit,
+  onCollectPayment,
   onStatusDecision,
   onToggleActive,
   onDelete,
@@ -108,6 +110,7 @@ export default function EventsLedgerTable({
                 isUpdatingStatus={isUpdatingStatus}
                 onInspect={onInspect}
                 onEdit={onEdit}
+                onCollectPayment={onCollectPayment}
                 onStatusDecision={onStatusDecision}
                 onToggleActive={onToggleActive}
                 onDelete={onDelete}

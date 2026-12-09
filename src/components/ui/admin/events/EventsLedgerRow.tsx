@@ -18,6 +18,7 @@ import {
   Sliders,
   Wrench,
   Utensils,
+  Wallet,
 } from "lucide-react";
 import { TableRow, TableCell } from "@/components/ui/table";
 import {
@@ -36,6 +37,7 @@ interface EventsLedgerRowProps {
   isUpdatingStatus: boolean;
   onInspect: (event: any) => void;
   onEdit: (event: any) => void;
+  onCollectPayment: (event: any) => void;
   onStatusDecision: (event: any, status: EventStatusDecision) => void;
   onToggleActive: (eventId: string, title: string) => void;
   onDelete: (eventId: string, title: string) => void;
@@ -48,6 +50,7 @@ export default function EventsLedgerRow({
   isUpdatingStatus,
   onInspect,
   onEdit,
+  onCollectPayment,
   onStatusDecision,
   onToggleActive,
   onDelete,
@@ -64,6 +67,9 @@ export default function EventsLedgerRow({
     e._count?.serviceSelections ?? e.serviceSelections?.length ?? 0;
   const foodCount = e._count?.foodSelections ?? e.foodSelections?.length ?? 0;
   const totalBudget = Number(e.budget?.grandTotal || 0);
+  const paidAmount = Number(e.budget?.paid || 0);
+  const paidPercent =
+    totalBudget > 0 ? Math.min(100, Math.round((paidAmount / totalBudget) * 100)) : 0;
 
   return (
     <TableRow className={isSameDateConflict ? "bg-amber-50/30" : undefined}>
@@ -126,13 +132,26 @@ export default function EventsLedgerRow({
       </TableCell>
 
       <TableCell>
-        <div className="font-extrabold text-[#172554]">
+        <div className="font-extrabold text-[#172554] tabular-nums">
           {totalBudget > 0
             ? `৳${totalBudget.toLocaleString()}`
             : e.eventPackage?.basePrice
             ? `~৳${Number(e.eventPackage.basePrice).toLocaleString()}`
             : "Pending Calc"}
         </div>
+        {totalBudget > 0 && (
+          <span
+            className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-extrabold mt-0.5 tabular-nums ${
+              paidPercent >= 100
+                ? "bg-emerald-50 text-emerald-700"
+                : paidPercent >= 30
+                ? "bg-purple-50 text-[#7C3AED]"
+                : "bg-rose-50 text-rose-700"
+            }`}
+          >
+            {paidPercent}% Paid (৳{paidAmount.toLocaleString()})
+          </span>
+        )}
         <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
           <span className="inline-flex items-center gap-0.5">
             <Wrench className="w-2.5 h-2.5 text-[#7C3AED]" />
@@ -201,6 +220,14 @@ export default function EventsLedgerRow({
             title="Inspect selections & budget"
           >
             <Eye className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onCollectPayment(e)}
+            className="p-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-[#E2136E] transition cursor-pointer"
+            title="Collect Office / Installment Payment"
+          >
+            <Wallet className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"

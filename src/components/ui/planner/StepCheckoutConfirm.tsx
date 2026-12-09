@@ -10,6 +10,8 @@ import {
   ExternalLink,
   Lock,
   Check,
+  Sparkles,
+  Wallet,
 } from "lucide-react";
 import { EventWizardState } from "./types";
 import { calculateCosts } from "./EventCostSummary";
@@ -23,6 +25,7 @@ interface StepCheckoutConfirmProps {
   confirmedInvoice: any | null;
   onBack: () => void;
   onConfirm: (e: React.FormEvent) => void;
+  onPayAdvanceNow?: (eventId: string) => void;
 }
 
 export default function StepCheckoutConfirm({
@@ -33,8 +36,10 @@ export default function StepCheckoutConfirm({
   confirmedInvoice,
   onBack,
   onConfirm,
+  onPayAdvanceNow,
 }: StepCheckoutConfirmProps) {
-  const { grandTotal, advanceAmount } = calculateCosts(state);
+  const { grandTotal, preEventAmount, finalSettlementAmount } = calculateCosts(state);
+  const advance30 = Math.round(grandTotal * 0.3);
 
   // If booking is confirmed, show Invoice & Unique Booking ID
   if (confirmedInvoice) {
@@ -94,30 +99,40 @@ export default function StepCheckoutConfirm({
             <span>Total Confirmed</span>
             <span>৳{Number(confirmedInvoice.grandTotal).toLocaleString()}</span>
           </div>
-          <div className="flex justify-between text-xs sm:text-sm font-bold text-emerald-600">
-            <span>Advance Paid ({confirmedInvoice.paymentMethod})</span>
-            <span>৳{Number(confirmedInvoice.advancePaid).toLocaleString()}</span>
-          </div>
           <div className="flex justify-between text-xs sm:text-sm font-bold text-amber-700">
-            <span>Balance Due on Event</span>
+            <span>Advance Required (30% Token)</span>
+            <span>৳{Number(confirmedInvoice.advanceRequired || Math.round(confirmedInvoice.grandTotal * 0.3)).toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between text-xs sm:text-sm font-bold text-slate-600">
+            <span>Balance Due</span>
             <span>৳{Number(confirmedInvoice.dueAmount).toLocaleString()}</span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+          {onPayAdvanceNow && confirmedInvoice.eventId && Number(confirmedInvoice.advancePaid || 0) <= 0 && (
+            <button
+              type="button"
+              onClick={() => onPayAdvanceNow(confirmedInvoice.eventId)}
+              className="inline-flex items-center gap-1.5 min-h-[46px] px-5 rounded-xl bg-[#E2136E] hover:bg-[#c80e60] text-white text-xs sm:text-sm font-extrabold shadow-md cursor-pointer"
+            >
+              <Wallet className="w-4 h-4" />
+              <span>Pay 30% Advance via bKash</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 min-h-[46px] px-5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
-            <span>Print Invoice</span>
+            <span>Print Booking Sheet</span>
           </button>
           <Link
-            href="/dashboard"
+            href={confirmedInvoice.eventId ? `/dashboard/events/${confirmedInvoice.eventId}` : "/dashboard/events"}
             className="inline-flex items-center gap-1.5 min-h-[46px] px-6 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-[#7C3AED]/20 cursor-pointer"
           >
-            <span>Go to My Dashboard</span>
+            <span>Open Event Dashboard</span>
             <ExternalLink className="w-4 h-4" />
           </Link>
         </div>
@@ -146,12 +161,20 @@ export default function StepCheckoutConfirm({
             <Lock className="w-4 h-4 text-amber-600 shrink-0" />
             <span>Please sign in to save this booking to your account. Your selections are preserved!</span>
           </div>
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl bg-[#172554] text-white text-xs font-bold whitespace-nowrap text-center"
-          >
-            Sign In Now
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/login?redirect=/events/new"
+              className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl bg-[#172554] text-white text-xs font-bold whitespace-nowrap text-center"
+            >
+              Sign In Now
+            </Link>
+            <Link
+              href="/register?redirect=/events/new"
+              className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl border border-amber-300 bg-white text-[#172554] text-xs font-bold whitespace-nowrap text-center"
+            >
+              Register
+            </Link>
+          </div>
         </div>
       )}
 
@@ -202,14 +225,51 @@ export default function StepCheckoutConfirm({
         />
       </div>
 
+      {/* 3-Stage Milestone Plan */}
+      <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-50/80 to-pink-50/40 border border-purple-200/80 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-[#172554] inline-flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-[#7C3AED]" />
+            <span>Eventora 3-Stage Milestone Payment Plan</span>
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+            Auto-Unlocks AI Photo Cloud
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs tabular-nums">
+          <div className="p-3 rounded-xl bg-white border border-pink-200/90">
+            <span className="text-[10px] font-extrabold text-[#E2136E] uppercase">1. Booking Advance (30%)</span>
+            <p className="text-sm font-black text-[#172554] mt-0.5">৳{advance30.toLocaleString()}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Locks date stock &amp; AI Photo Cloud</p>
+          </div>
+          <div className="p-3 rounded-xl bg-white border border-slate-200/80">
+            <span className="text-[10px] font-extrabold text-slate-500 uppercase">2. Pre-Event (50%)</span>
+            <p className="text-sm font-black text-[#172554] mt-0.5">৳{preEventAmount.toLocaleString()}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Pay 5 days prior for catering &amp; decor</p>
+          </div>
+          <div className="p-3 rounded-xl bg-white border border-slate-200/80">
+            <span className="text-[10px] font-extrabold text-slate-500 uppercase">3. Final Settlement (20%)</span>
+            <p className="text-sm font-black text-[#172554] mt-0.5">৳{finalSettlementAmount.toLocaleString()}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Remaining balance on event day</p>
+          </div>
+        </div>
+      </div>
+
       {/* Payment Option */}
       <div className="space-y-3 pt-2">
         <label className="block text-xs font-bold text-[#172554]">Payment Gateway / Option</label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
-            { id: "BKASH", label: "bKash Payment", desc: "Instant mobile wallet" },
-            { id: "SSLCOMMERZ", label: "SSLCommerz", desc: "Cards, Nagad, Rocket" },
-            { id: "CASH", label: "Confirm & Pay Later", desc: "Pay at venue/office" },
+            {
+              id: "BKASH",
+              label: "bKash Sandbox (30% Advance)",
+              desc: `Pay ৳${advance30.toLocaleString()} now to confirm event, unlock AI Photo Cloud & get invoice`,
+            },
+            {
+              id: "CASH",
+              label: "Book & Pay Later (Cash / Office)",
+              desc: "Save booking draft now and pay installment via bKash or Admin anytime",
+            },
           ].map((pm) => {
             const active = state.paymentMethod === pm.id;
             return (
@@ -225,7 +285,9 @@ export default function StepCheckoutConfirm({
                 }
                 className={`p-4 rounded-2xl border text-left transition flex items-start justify-between gap-2 cursor-pointer ${
                   active
-                    ? "border-[#7C3AED] bg-purple-50/60 ring-2 ring-[#7C3AED]/15"
+                    ? pm.id === "BKASH"
+                      ? "border-[#E2136E] bg-pink-50/50 ring-2 ring-[#E2136E]/15"
+                      : "border-[#7C3AED] bg-purple-50/60 ring-2 ring-[#7C3AED]/15"
                     : "border-slate-200 hover:border-purple-200"
                 }`}
               >
@@ -234,7 +296,11 @@ export default function StepCheckoutConfirm({
                   <div className="text-xs text-slate-500 mt-0.5">{pm.desc}</div>
                 </div>
                 {active && (
-                  <span className="w-5 h-5 rounded-full bg-[#7C3AED] text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <span
+                    className={`w-5 h-5 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5 ${
+                      pm.id === "BKASH" ? "bg-[#E2136E]" : "bg-[#7C3AED]"
+                    }`}
+                  >
                     <Check className="w-3 h-3" />
                   </span>
                 )}
@@ -257,15 +323,19 @@ export default function StepCheckoutConfirm({
         <button
           type="submit"
           disabled={isSubmitting || !isLoggedIn}
-          className="inline-flex items-center gap-2 min-h-[46px] px-7 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-[#7C3AED]/20 transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+          className={`inline-flex items-center gap-2 min-h-[46px] px-7 rounded-xl text-white text-xs sm:text-sm font-extrabold shadow-md transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap ${
+            state.paymentMethod === "BKASH"
+              ? "bg-[#E2136E] hover:bg-[#c80e60] shadow-pink-500/20"
+              : "bg-[#7C3AED] hover:bg-[#6D28D9] shadow-[#7C3AED]/20"
+          }`}
         >
           <ShieldCheck className="w-4 h-4 text-[#F5B942]" />
           <span className="tabular-nums">
             {isSubmitting
-              ? "Confirming Booking..."
-              : state.payAdvance
-              ? `Pay ৳${advanceAmount.toLocaleString()} & Confirm`
-              : `Confirm Booking (৳${grandTotal.toLocaleString()})`}
+              ? "Opening bKash Checkout..."
+              : state.paymentMethod === "BKASH"
+              ? `Pay ৳${advance30.toLocaleString()} (30% bKash) & Confirm`
+              : `Save Booking Draft (৳${grandTotal.toLocaleString()})`}
           </span>
         </button>
       </div>

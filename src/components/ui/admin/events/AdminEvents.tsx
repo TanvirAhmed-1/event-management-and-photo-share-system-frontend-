@@ -18,6 +18,7 @@ import { paginateItems } from "@/components/shared/TablePagination";
 import EventsFilterStatsBar from "./EventsFilterStatsBar";
 import EventsLedgerTable from "./EventsLedgerTable";
 import EventInspectSheet from "./EventInspectSheet";
+import EventPaymentManageSheet from "../payments/EventPaymentManageSheet";
 import {
   EventConflictBanner,
   EventConflictOverrideDialog,
@@ -35,6 +36,7 @@ export default function AdminEvents() {
   const [conflictEvent, setConflictEvent] = useState<any | null>(null);
   const [overrideLoading, setOverrideLoading] = useState(false);
   const [inspectEvent, setInspectEvent] = useState<any | null>(null);
+  const [paymentEvent, setPaymentEvent] = useState<any | null>(null);
   const [editingEvent, setEditingEvent] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(
     null
@@ -222,6 +224,7 @@ export default function AdminEvents() {
           isUpdatingStatus={isUpdatingStatus}
           onInspect={setInspectEvent}
           onEdit={setEditingEvent}
+          onCollectPayment={setPaymentEvent}
           onStatusDecision={handleStatusDecision}
           onToggleActive={handleToggle}
           onDelete={(id, title) => setDeleteTarget({ id, title })}
@@ -232,6 +235,7 @@ export default function AdminEvents() {
         inspectEvent={inspectEvent}
         onClose={() => setInspectEvent(null)}
         onEdit={setEditingEvent}
+        onCollectPayment={setPaymentEvent}
         onStatusDecision={handleStatusDecision}
         isUpdatingStatus={isUpdatingStatus}
       />
@@ -264,6 +268,22 @@ export default function AdminEvents() {
         description={`Are you sure you want to permanently delete event "${deleteTarget?.title || ""}"?`}
         isLoading={isDeleting}
         onConfirm={confirmDelete}
+      />
+
+      <EventPaymentManageSheet
+        open={Boolean(paymentEvent)}
+        onOpenChange={(open) => {
+          if (!open) setPaymentEvent(null);
+        }}
+        eventId={paymentEvent?.id || null}
+        eventMeta={
+          paymentEvent
+            ? {
+                ...paymentEvent,
+                customer: paymentEvent.user,
+              }
+            : null
+        }
       />
     </div>
   );

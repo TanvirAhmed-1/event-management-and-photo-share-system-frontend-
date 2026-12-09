@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppSelector } from "@/redux/hook";
 import { useGetAllEventTypesQuery } from "@/redux/features/eventType/eventTypeApi";
 import { useGetAllServicesQuery } from "@/redux/features/serviceCatalog/serviceCatalogApi";
 import { useGetAllFoodItemsQuery, useGetAllFoodCategoriesQuery } from "@/redux/features/food/foodApi";
 import { useCustomCreateEventMutation } from "@/redux/features/event/eventApi";
+import { useInitiateBkashPaymentMutation } from "@/redux/features/payment/paymentApi";
 import { Check } from "lucide-react";
 import toast from "react-hot-toast";
 import Container from "@/components/shared/Container";
@@ -18,6 +19,7 @@ import StepCustomBuilder from "@/components/ui/planner/StepCustomBuilder";
 import StepCheckoutConfirm from "@/components/ui/planner/StepCheckoutConfirm";
 
 function EventPlannerContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { user, token } = useAppSelector((state) => state.auth);
 
@@ -26,6 +28,7 @@ function EventPlannerContent() {
   const { data: foodItemsRes } = useGetAllFoodItemsQuery();
   const { data: foodCatsRes } = useGetAllFoodCategoriesQuery();
   const [customCreateEvent, { isLoading: isSubmitting }] = useCustomCreateEventMutation();
+  const [initiateBkash, { isLoading: isInitiatingBkash }] = useInitiateBkashPaymentMutation();
 
   const eventTypes = (eventTypesRes?.data || []).filter((e: any) => e.isActive !== false);
   const services = servicesRes?.data || [];
@@ -34,6 +37,7 @@ function EventPlannerContent() {
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [confirmedInvoice, setConfirmedInvoice] = useState<any | null>(null);
+  const [draftHydrated, setDraftHydrated] = useState(false);
 
   const [state, setState] = useState<EventWizardState>({
     city: searchParams.get("location") || "Dhaka",
@@ -56,6 +60,44 @@ function EventPlannerContent() {
     payAdvance: true,
     additionalRequirements: "",
   });
+
+  // Restore saved event builder draft when returning from Sign In / Register
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("eventora_builder_draft");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.state) {
+          setState((prev) => ({
+            ...prev,
+            ...parsed.state,
+            city: searchParams.get("location") || parsed.state.city || prev.city,
+            eventDate: searchParams.get("date") || parsed.state.eventDate || prev.eventDate,
+          }));
+        }
+        if (parsed?.step && [1, 2, 3].includes(parsed.step)) {
+          setStep(parsed.step);
+        }
+      }
+    } catch {
+      // ignore invalid storage payload
+    } finally {
+      setDraftHydrated(true);
+    }
+  }, [searchParams]);
+
+  // Persist builder selections so unauthenticated users never lose progress after Sign In
+  useEffect(() => {
+    if (!draftHydrated || confirmedInvoice) return;
+    try {
+      sessionStorage.setItem(
+        "eventora_builder_draft",
+        JSON.stringify({ step, state })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [draftHydrated, step, state, confirmedInvoice]);
 
   // Pre-fill eventType from URL typeId or typeSlug
   useEffect(() => {
@@ -93,7 +135,10 @@ function EventPlannerContent() {
 
   const handleApplyPreset = (preset: "wedding" | "birthday" | "corporate") => {
     const matchedType = eventTypes.find((e: any) => e.slug.includes(preset)) || eventTypes[0];
-    const presetServices = services.slice(0, 3).map((s: any) => ({
+    const presetServices = services
+      .filter((s: any) => s.isActive !== false && Number(s.dailyStock ?? 3) > 0)
+      .slice(0, 3)
+      .map((s: any) => ({
       serviceId: s.id,
       name: s.name,
       basePrice: Number(s.basePrice),
@@ -155,11 +200,43 @@ function EventPlannerContent() {
 
       const res = await customCreateEvent(payload).unwrap();
       if (res.success) {
+        try {
+          sessionStorage.removeItem("eventora_builder_draft");
+        } catch {
+          // ignore
+        }
+        const createdEventId = res.data?.event?.id;
+        if (state.paymentMethod === "BKASH" && createdEventId) {
+          const bkashRes = await initiateBkash({
+            eventId: createdEventId,
+            milestone: "ADVANCE",
+          }).unwrap();
+          if (bkashRes.data?.bkashURL) {
+            toast.success("Booking reserved! Redirecting to bKash Sandbox...");
+            if (bkashRes.data.bkashURL.startsWith("http")) {
+              window.location.href = bkashRes.data.bkashURL;
+            } else {
+              router.push(bkashRes.data.bkashURL);
+            }
+            return;
+          }
+        }
         setConfirmedInvoice(res.data?.invoice);
-        toast.success(`Booking Confirmed! ID: ${res.data?.bookingId}`);
+        toast.success(`Booking Saved! ID: ${res.data?.bookingId}`);
       }
     } catch (err: any) {
       toast.error(err?.data?.message || "Failed to confirm booking. Check fields or date conflict.");
+    }
+  };
+
+  const handlePayAdvanceFromDraft = async (eventId: string) => {
+    try {
+      const bkashRes = await initiateBkash({ eventId, milestone: "ADVANCE" }).unwrap();
+      if (bkashRes.data?.bkashURL) {
+        router.push(bkashRes.data.bkashURL);
+      }
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Failed to start bKash Sandbox checkout.");
     }
   };
 
@@ -260,10 +337,11 @@ function EventPlannerContent() {
                 state={state}
                 setState={setState}
                 isLoggedIn={!!token}
-                isSubmitting={isSubmitting}
+                isSubmitting={isSubmitting || isInitiatingBkash}
                 confirmedInvoice={confirmedInvoice}
                 onBack={() => setStep(2)}
                 onConfirm={handleConfirmBooking}
+                onPayAdvanceNow={handlePayAdvanceFromDraft}
               />
             )}
           </div>

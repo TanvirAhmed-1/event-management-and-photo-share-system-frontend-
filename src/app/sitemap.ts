@@ -1,50 +1,28 @@
 import type { MetadataRoute } from "next";
+import { getCompanyInfoServer } from "@/lib/companySeo";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://eventora.com.bd";
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const company = await getCompanyInfoServer();
+  const baseUrl = (company.siteUrl || "https://eventora.com.bd").replace(/\/+$/, "");
+  const lastModified = new Date();
 
-  return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/events`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/services`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/packages`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/guest`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/guide`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/about`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
+  const staticRoutes = [
+    "",
+    "/events",
+    "/events/new",
+    "/services",
+    "/food",
+    "/packages",
+    "/guest",
+    "/guide",
+    "/blog",
+    "/about",
   ];
+
+  return staticRoutes.map((route) => ({
+    url: `${baseUrl}${route}`,
+    lastModified,
+    changeFrequency: route === "" ? "daily" : "weekly",
+    priority: route === "" ? 1.0 : 0.8,
+  }));
 }

@@ -75,7 +75,8 @@ export default function EventInvoiceAndQrModal({
       0
   );
   const advanceDeposit = Math.round(grandTotal * 0.3);
-  const balanceDue = Math.max(0, grandTotal - advanceDeposit);
+  const paidAmount = Number(event.budget?.paid || 0);
+  const balanceDue = Math.max(0, grandTotal - paidAmount);
 
   const handleCopyGuestUrl = async () => {
     try {
@@ -326,13 +327,19 @@ export default function EventInvoiceAndQrModal({
                   </div>
                   <div className="flex items-center justify-between text-slate-500">
                     <span>Booking Deposit (30%)</span>
-                    <span className="font-bold text-emerald-700">
+                    <span className="font-bold text-slate-700">
                       ৳{advanceDeposit.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-slate-500">
-                    <span>Event-Day Balance (70%)</span>
-                    <span className="font-bold text-slate-700">
+                    <span>Total Paid Verified</span>
+                    <span className="font-bold text-emerald-700">
+                      ৳{paidAmount.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-500">
+                    <span>Remaining Balance Due</span>
+                    <span className="font-bold text-amber-700">
                       ৳{balanceDue.toLocaleString()}
                     </span>
                   </div>

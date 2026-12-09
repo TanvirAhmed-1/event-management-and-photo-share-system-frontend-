@@ -59,6 +59,34 @@ const userApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["user", "package"],
     }),
+    createAdminUser: builder.mutation<
+      { success: boolean; message: string; data: any },
+      {
+        name: string;
+        email: string;
+        phone: string;
+        password: string;
+        role: "ADMIN" | "SUPER_ADMIN";
+      }
+    >({
+      query: (body) => ({
+        url: "/users/admin/create",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["user"],
+    }),
+    updateUserRoleAdmin: builder.mutation<
+      { success: boolean; message: string; data: any },
+      { id: string; role: "USER" | "VENDOR" | "ADMIN" | "SUPER_ADMIN" }
+    >({
+      query: ({ id, role }) => ({
+        url: `/users/admin/users/${id}/role`,
+        method: "PATCH",
+        body: { role },
+      }),
+      invalidatesTags: ["user"],
+    }),
   }),
 });
 
@@ -68,5 +96,7 @@ export const {
   useSelectPackageMutation,
   useGetAllUsersAdminQuery,
   useToggleUserActiveAdminMutation,
-  useUpdateUserPackageAdminMutation
+  useUpdateUserPackageAdminMutation,
+  useCreateAdminUserMutation,
+  useUpdateUserRoleAdminMutation
 } = userApi;

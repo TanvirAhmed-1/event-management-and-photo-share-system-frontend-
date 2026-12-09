@@ -15,6 +15,11 @@ function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const packageIdParam = searchParams.get("packageId");
+  const rawRedirect = searchParams.get("redirect");
+  const safeRedirect =
+    rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+      ? rawRedirect
+      : null;
 
   const [registerUser, { isLoading: registerLoading }] = useRegisterMutation();
   const { data: packageResponse } = useGetAllPackagesQuery(undefined);
@@ -65,7 +70,7 @@ function RegisterForm() {
       const response = await registerUser(payload).unwrap();
       if (response.success) {
         toast.success("Account created successfully! Redirecting...");
-        router.push("/dashboard");
+        router.push(safeRedirect || "/dashboard");
       }
     } catch (err: any) {
       toast.error(err?.data?.message || "Registration failed. Email or phone may already exist.");
@@ -184,7 +189,14 @@ function RegisterForm() {
 
         <div className="text-center mt-6 text-xs text-slate-500">
           Already have an account?{" "}
-          <Link href="/login" className="font-bold text-[#7C3AED] hover:underline">
+          <Link
+            href={
+              safeRedirect
+                ? `/login?redirect=${encodeURIComponent(safeRedirect)}`
+                : "/login"
+            }
+            className="font-bold text-[#7C3AED] hover:underline"
+          >
             Sign In
           </Link>
         </div>

@@ -134,6 +134,28 @@ export default function ServicePricingOptionsSection({
             </div>
           ))}
         </div>
+
+        <div className="p-3 rounded-xl bg-purple-50/60 border border-purple-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <Label className="text-xs font-bold text-[#172554]">
+              Daily Stock Capacity (Per Date)
+            </Label>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Max bookings allowed per date; resets automatically each day.
+            </p>
+          </div>
+          <Input
+            type="number"
+            min="0"
+            max="100"
+            value={form.dailyStock}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, dailyStock: e.target.value }))
+            }
+            placeholder="3"
+            className="w-full sm:w-28 text-xs font-bold h-9 bg-white tabular-nums"
+          />
+        </div>
       </div>
 
       {/* AI Photo Share, Vendor & Status */}
