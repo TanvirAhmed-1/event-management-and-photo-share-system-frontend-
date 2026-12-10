@@ -669,7 +669,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                     key={i}
                     className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
                   >
-                    <div className="w-full aspect-[16/10] bg-slate-200 animate-pulse" />
+                    <div className="w-full aspect-[4/3] bg-slate-200 animate-pulse" />
                     <div className="p-4 space-y-3">
                       <div className="w-2/3 h-5 bg-slate-200 rounded animate-pulse" />
                       <div className="w-full h-3 bg-slate-100 rounded animate-pulse" />
@@ -720,11 +720,12 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                       }`}
                     >
                       <div>
-                        <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
+                        <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
                           <Image
                             src={img}
                             alt={pkg.name}
                             fill
+                            unoptimized
                             className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
                             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                           />
@@ -946,7 +947,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                       {group.items.map((item: any) => {
                         const img =
                           (Array.isArray(item.images) && item.images[0]) ||
@@ -967,16 +968,17 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                         return (
                           <div
                             key={item.id}
-                            className="bg-white rounded-3xl overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-lg transition flex flex-col justify-between"
+                            className="group bg-white rounded-3xl overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-lg transition flex flex-col justify-between"
                           >
                             <div>
-                              <div className="relative w-full aspect-[16/9] bg-slate-100">
+                              <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
                                 <Image
                                   src={img}
                                   alt={item.name}
                                   fill
-                                  className="object-cover"
-                                  sizes="360px"
+                                  unoptimized
+                                  className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                                 <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold">
@@ -1060,12 +1062,12 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                               </div>
                             </div>
 
-                            <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                              <div>
+                            <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
                                 <span className="text-[9px] font-bold uppercase text-slate-400 block">
                                   Selected Rate
                                 </span>
-                                <span className="text-sm font-black text-[#7C3AED]">
+                                <span className="text-sm font-black text-[#7C3AED] truncate block">
                                   {formatPricing(
                                     effectivePrice,
                                     effectiveModel,
@@ -1082,9 +1084,9 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                                       : "wedding"
                                   )
                                 }
-                                className="px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition"
+                                className="px-3 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[11px] font-bold transition shrink-0 whitespace-nowrap"
                               >
-                                + Select in Builder
+                                + Select
                               </button>
                             </div>
                           </div>
@@ -1132,7 +1134,7 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {foodItems.map((dish: any) => {
                   const dishImg =
                     (Array.isArray(dish.images) && dish.images[0]) ||
@@ -1141,15 +1143,16 @@ export function EventsExplorer({ initialTypeSlug }: { initialTypeSlug?: string }
                   return (
                     <div
                       key={dish.id}
-                      className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-2xs hover:shadow-md transition flex flex-col justify-between"
+                      className="group bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-2xs hover:shadow-md transition flex flex-col justify-between"
                     >
-                      <div className="relative w-full aspect-[4/3] bg-slate-100">
+                      <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
                         <Image
                           src={dishImg}
                           alt={dish.name}
                           fill
-                          className="object-cover"
-                          sizes="240px"
+                          unoptimized
+                          className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                         />
                         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 text-white text-[9px] font-bold">
                           {dish.category?.name || "Royal Dish"}

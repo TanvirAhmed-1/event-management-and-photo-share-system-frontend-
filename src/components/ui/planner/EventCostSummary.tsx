@@ -2,10 +2,24 @@
 
 import React from "react";
 import { EventWizardState } from "./types";
-import { Calendar, MapPin, Users, Utensils, Camera, Wrench, Receipt } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  Camera,
+  MapPin,
+  Receipt,
+  Users,
+  Utensils,
+  Wrench,
+} from "lucide-react";
 
 interface EventCostSummaryProps {
   state: EventWizardState;
+  step?: 1 | 2 | 3;
+  confirmedInvoice?: any | null;
+  onBack?: () => void;
+  onNext?: () => void;
 }
 
 export function calculateCosts(state: EventWizardState) {
@@ -57,7 +71,13 @@ export function calculateCosts(state: EventWizardState) {
   };
 }
 
-export default function EventCostSummary({ state }: EventCostSummaryProps) {
+export default function EventCostSummary({
+  state,
+  step = 1,
+  confirmedInvoice = null,
+  onBack,
+  onNext,
+}: EventCostSummaryProps) {
   const {
     foodCost,
     photographyCost,
@@ -183,6 +203,37 @@ export default function EventCostSummary({ state }: EventCostSummaryProps) {
           <p className="text-[11px] text-slate-500 leading-snug">
             Add dishes or services in Step 2 to see your live itemized total.
           </p>
+        )}
+
+        {/* Sticky Sidebar Step Action Buttons */}
+        {!confirmedInvoice && (onBack || onNext) && (
+          <div className="pt-2.5 flex items-center gap-2">
+            {step > 1 && onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+            )}
+
+            {step < 3 && onNext && (
+              <button
+                type="button"
+                onClick={onNext}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] hover:from-[#6D28D9] hover:to-[#5B21B6] text-white text-xs font-extrabold shadow-md shadow-[#7C3AED]/20 transition cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  {step === 1
+                    ? "Continue to Builder"
+                    : "Review & Checkout"}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         )}
       </div>
     </aside>

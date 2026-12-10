@@ -38,6 +38,7 @@ function EventPlannerContent() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [confirmedInvoice, setConfirmedInvoice] = useState<any | null>(null);
   const [draftHydrated, setDraftHydrated] = useState(false);
+  const step2ContinueRef = React.useRef<(() => void) | null>(null);
 
   const [state, setState] = useState<EventWizardState>({
     city: searchParams.get("location") || "Dhaka",
@@ -329,6 +330,9 @@ function EventPlannerContent() {
                 foodCategories={foodCategories}
                 onBack={() => setStep(1)}
                 onNext={() => setStep(3)}
+                registerContinueHandler={(fn) => {
+                  step2ContinueRef.current = fn;
+                }}
               />
             )}
 
@@ -347,7 +351,27 @@ function EventPlannerContent() {
           </div>
 
           <div className="lg:col-span-4">
-            <EventCostSummary state={state} />
+            <EventCostSummary
+              state={state}
+              step={step}
+              confirmedInvoice={confirmedInvoice}
+              onBack={() => setStep((s) => (s === 3 ? 2 : 1))}
+              onNext={() => {
+                if (step === 1) {
+                  if (!state.eventTypeId) {
+                    toast.error("Please select an event category first!");
+                    return;
+                  }
+                  setStep(2);
+                } else if (step === 2) {
+                  if (step2ContinueRef.current) {
+                    step2ContinueRef.current();
+                  } else {
+                    setStep(3);
+                  }
+                }
+              }}
+            />
           </div>
         </div>
       </Container>

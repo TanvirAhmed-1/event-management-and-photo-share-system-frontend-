@@ -38,6 +38,7 @@ interface StepCustomBuilderProps {
   foodCategories: any[];
   onBack: () => void;
   onNext: () => void;
+  registerContinueHandler?: (fn: () => void) => void;
 }
 
 const formatPricingModelLabel = (model?: string) => {
@@ -61,6 +62,7 @@ export default function StepCustomBuilder({
   foodCategories,
   onBack,
   onNext,
+  registerContinueHandler,
 }: StepCustomBuilderProps) {
   const [activeFoodCat, setActiveFoodCat] = useState<string>("all");
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -276,6 +278,10 @@ export default function StepCustomBuilder({
     }
     onNext();
   };
+
+  React.useEffect(() => {
+    registerContinueHandler?.(handleContinue);
+  });
 
   return (
     <div className="space-y-6">

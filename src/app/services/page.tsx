@@ -271,7 +271,7 @@ function ServicesExplorer() {
         key={s.id}
         className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-xl hover:border-purple-200 transition-all duration-300 hover:-translate-y-0.5"
       >
-        <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
+        <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
           <Image
             src={img}
             alt={s.name}
@@ -283,9 +283,9 @@ function ServicesExplorer() {
             className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
 
-          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[10px] font-bold max-w-[160px] truncate">
+          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold max-w-[150px] truncate">
             {s.category?.name || "Curated"}
           </span>
 
@@ -296,42 +296,50 @@ function ServicesExplorer() {
             </span>
           )}
 
-          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
+          <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
             <span
               className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border backdrop-blur-md ${modelBadge.color}`}
             >
               {modelBadge.label}
             </span>
             {pkgs.length > 1 && (
-              <span className="px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold backdrop-blur-md tabular-nums truncate">
+              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold backdrop-blur-md tabular-nums truncate">
                 ৳{minTierPrice.toLocaleString()} – ৳{maxTierPrice.toLocaleString()}
               </span>
             )}
           </div>
         </div>
 
-        <div className="p-4 flex flex-col justify-between flex-grow space-y-3">
+        <div className="p-3.5 sm:p-4 flex flex-col justify-between flex-grow space-y-2.5">
           <div>
             <h3 className="text-sm sm:text-[15px] font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors line-clamp-1">
               {s.name}
             </h3>
 
             {s.description && (
-              <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+              <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-snug">
                 {s.description}
               </p>
             )}
 
             {/* Tier Selector */}
             {pkgs.length > 0 && (
-              <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+              <div className="mt-2.5 pt-2.5 border-t border-slate-100 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                     Price Tiers ({pkgs.length})
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5">
+                <div
+                  className={`grid gap-1.5 ${
+                    pkgs.length === 1
+                      ? "grid-cols-1"
+                      : pkgs.length === 2
+                        ? "grid-cols-2"
+                        : "grid-cols-3"
+                  }`}
+                >
                   {pkgs.slice(0, 3).map((pkg: any, pIdx: number) => {
                     const isSelected = activeTierIdx === pIdx;
                     const tierShortLabels = ["Starter", "Premium", "Royal"];
@@ -653,7 +661,7 @@ function ServicesExplorer() {
                 key={idx}
                 className="flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
               >
-                <div className="w-full aspect-[16/10] bg-slate-200 animate-pulse" />
+                <div className="w-full aspect-[4/3] bg-slate-200 animate-pulse" />
                 <div className="p-4 space-y-3">
                   <div className="w-3/4 h-4 rounded bg-slate-200 animate-pulse" />
                   <div className="w-1/2 h-3 rounded bg-slate-100 animate-pulse" />
@@ -707,7 +715,7 @@ function ServicesExplorer() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {group.items.map((s: any) => renderServiceCard(s))}
                   </div>
                 </div>
@@ -742,48 +750,71 @@ function ServicesExplorer() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {foodItems.map((dish: any) => {
-                const dishImg =
-                  (Array.isArray(dish.images) && dish.images[0]) ||
-                  dish.coverImage ||
-                  "/images/services/live-coffee-tea-bar.jpg";
+                const rawDishImg = Array.isArray(dish.images)
+                  ? dish.images.find((u: unknown) => typeof u === "string" && u.trim().length > 0)
+                  : typeof dish.images === "string"
+                    ? dish.images.split(/[\s,]+/).find((u: string) => u.trim().length > 0)
+                    : dish.coverImage;
+                const fallbackDishImg = "/images/services/live-coffee-tea-bar.jpg";
+                const primaryDishImg =
+                  typeof rawDishImg === "string" && rawDishImg.trim().length > 0
+                    ? rawDishImg.trim()
+                    : fallbackDishImg;
+                const dishKey = `dish-${dish.id}`;
+                const dishImg = failedImages[dishKey] ? fallbackDishImg : primaryDishImg;
+
                 return (
                   <div
                     key={dish.id}
-                    className="bg-white rounded-2xl overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-lg transition flex flex-col justify-between"
+                    className="group bg-white rounded-2xl overflow-hidden border border-slate-200/85 shadow-xs hover:shadow-xl hover:border-amber-200 transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between"
                   >
-                    <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
+                    <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
                       <Image
                         src={dishImg}
                         alt={dish.name}
                         fill
                         unoptimized
-                        className="object-cover object-center"
+                        onError={() =>
+                          setFailedImages((prev) =>
+                            prev[dishKey] ? prev : { ...prev, [dishKey]: true }
+                          )
+                        }
+                        className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       />
-                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold max-w-[150px] truncate">
                         {dish.category?.name || "Catering"}
                       </span>
+                      <span className="absolute bottom-2 left-2.5 px-2 py-0.5 rounded-md bg-amber-50/95 text-amber-800 border border-amber-200 text-[10px] font-extrabold backdrop-blur-md">
+                        Per Plate
+                      </span>
                     </div>
-                    <div className="p-4 space-y-2.5 flex-grow flex flex-col justify-between">
+                    <div className="p-3.5 sm:p-4 space-y-2.5 flex-grow flex flex-col justify-between">
                       <div>
-                        <h4 className="text-sm font-extrabold text-[#172554] line-clamp-1">
+                        <h4 className="text-sm font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors line-clamp-1">
                           {dish.name}
                         </h4>
                         <p className="text-xs text-slate-500 line-clamp-2 mt-1 leading-snug">
-                          {dish.description}
+                          {dish.description || "Freshly prepared halal event catering dish."}
                         </p>
                       </div>
                       <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <span className="text-sm font-black text-[#7C3AED] tabular-nums">
-                          ৳{Number(dish.pricePerPerson || 0).toLocaleString()}/guest
-                        </span>
+                        <div className="min-w-0">
+                          <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                            Per Guest
+                          </span>
+                          <span className="text-sm font-black text-[#7C3AED] tabular-nums truncate block">
+                            ৳{Number(dish.pricePerPerson || 0).toLocaleString()}/person
+                          </span>
+                        </div>
                         <Link
                           href="/events/new"
-                          className="text-xs font-extrabold text-[#172554] hover:text-[#7C3AED] whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-[#7C3AED] border border-amber-200 hover:border-[#7C3AED] text-amber-800 hover:text-white text-[11px] font-extrabold transition whitespace-nowrap shrink-0"
                         >
-                          + Add to Event
+                          <span>+ Add Dish</span>
                         </Link>
                       </div>
                     </div>
