@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useSearchFaceMutation } from "@/redux/features/ai/aiApi";
 import { useState, useRef } from "react";
-import { Camera, Upload, RefreshCw, Sparkles, CameraOff, ArrowLeft } from "lucide-react";
+import { Camera, Upload, RefreshCw, Sparkles, CameraOff, ArrowLeft, Lock } from "lucide-react";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import MatchedPhotosGrid from "@/components/ui/guest/MatchedPhotosGrid";
@@ -16,6 +16,8 @@ export default function GuestScanner() {
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [matchedPhotos, setMatchedPhotos] = useState<any[]>([]);
   const [hasScanned, setHasScanned] = useState(false);
+  const [galleryPin, setGalleryPin] = useState("");
+  const [pinRequiredError, setPinRequiredError] = useState(false);
 
   // Web Camera States
   const [cameraActive, setCameraActive] = useState(false);
@@ -93,10 +95,14 @@ export default function GuestScanner() {
     const formData = new FormData();
     formData.append("eventId", eventId);
     formData.append("selfie", selfieFile);
+    if (galleryPin.trim()) {
+      formData.append("pin", galleryPin.trim());
+    }
 
     try {
       const res = await searchFace(formData).unwrap();
       if (res.success) {
+        setPinRequiredError(false);
         setMatchedPhotos(res.data || []);
         setHasScanned(true);
         if (res.data?.length > 0) {
@@ -106,7 +112,11 @@ export default function GuestScanner() {
         }
       }
     } catch (err: any) {
-      toast.error(err?.data?.message || "AI Matching failed. Try with better lighting.");
+      const msg = err?.data?.message || "AI Matching failed. Try with better lighting.";
+      if (msg.includes("PIN_REQUIRED") || msg.toLowerCase().includes("pin")) {
+        setPinRequiredError(true);
+      }
+      toast.error(msg.replace("PIN_REQUIRED: ", ""));
     }
   };
 
@@ -153,6 +163,36 @@ export default function GuestScanner() {
                   <p className="text-xs">Take a selfie or choose an image from your device</p>
                 </div>
               )}
+            </div>
+
+            {/* Optional / Required Gallery Privacy PIN */}
+            <div
+              className={`rounded-2xl p-3.5 border transition ${
+                pinRequiredError
+                  ? "bg-amber-50 border-amber-400 ring-2 ring-amber-200"
+                  : "bg-slate-50 border-slate-200/80"
+              }`}
+            >
+              <label className="flex items-center gap-1.5 text-xs font-bold text-[#172554] mb-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#7C3AED]" />
+                <span>
+                  {pinRequiredError
+                    ? "Host Gallery PIN Required *"
+                    : "Gallery PIN (if provided by host)"}
+                </span>
+              </label>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={galleryPin}
+                onChange={(e) => {
+                  setGalleryPin(e.target.value);
+                  setPinRequiredError(false);
+                }}
+                placeholder="Enter 4–6 digit PIN (leave blank if public)"
+                className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED]"
+              />
             </div>
 
             {/* Camera Controls */}

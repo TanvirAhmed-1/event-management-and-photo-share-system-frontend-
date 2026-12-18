@@ -10,23 +10,11 @@ import {
   useUpdateUserRoleAdminMutation,
 } from "@/redux/features/user/userApi";
 import { useGetAllPackagesQuery } from "@/redux/features/package/packageApi";
-import { Users, Search, CheckCircle, XCircle, ShieldPlus } from "lucide-react";
+import { Users, Search, CheckCircle, XCircle, ShieldPlus, Download } from "lucide-react";
+import { exportRowsToCsv } from "@/lib/csvExport";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import TablePagination, { paginateItems } from "@/components/shared/TablePagination";
 import CreateAdminDialog from "./CreateAdminDialog";
 import UserRoleSelect from "./UserRoleSelect";
@@ -138,12 +126,23 @@ export default function AdminUsers() {
 
           <button
             type="button"
-            onClick={() => setCreateAdminOpen(true)}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-extrabold shadow-xs transition cursor-pointer"
+            onClick={() => exportRowsToCsv("eventora-users.csv", ["Name", "Email", "Phone", "Role", "Active"], filtered.map((u: any) => [u.name, u.email, u.phone, u.role, u.isActive ? "Active" : "Inactive"]))}
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#172554] text-xs font-bold transition cursor-pointer"
           >
-            <ShieldPlus className="w-4 h-4" />
-            <span>Create Admin</span>
+            <Download className="w-3.5 h-3.5 text-[#7C3AED]" />
+            <span>CSV</span>
           </button>
+
+          {isActorSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => setCreateAdminOpen(true)}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-extrabold shadow-xs transition cursor-pointer"
+            >
+              <ShieldPlus className="w-4 h-4" />
+              <span>Create Admin</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -199,8 +198,7 @@ export default function AdminUsers() {
               <TableBody>
                 {paginatedUsers.map((u: any) => {
                   const isSelf = u.id === currentUser?.id;
-                  const roleLocked =
-                    isSelf || (u.role === "SUPER_ADMIN" && !isActorSuperAdmin);
+                  const roleLocked = isSelf || !isActorSuperAdmin;
                   return (
                     <TableRow key={u.id}>
                       <TableCell className="py-3">

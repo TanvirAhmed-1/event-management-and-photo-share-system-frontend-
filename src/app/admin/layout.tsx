@@ -43,6 +43,9 @@ import {
   Wallet,
   CreditCard,
   Search,
+  MessageSquareQuote,
+  FileText,
+  MessageSquare,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -125,6 +128,12 @@ export default function AdminLayout({
           icon: CalendarClock,
           isActive: pathname === "/admin/schedule",
         },
+        {
+          label: "Quote Inquiries",
+          href: "/admin/inquiries",
+          icon: MessageSquare,
+          isActive: pathname === "/admin/inquiries",
+        },
       ],
     },
     {
@@ -189,6 +198,18 @@ export default function AdminLayout({
           href: "/admin/blogs",
           icon: BookOpen,
           isActive: pathname === "/admin/blogs",
+        },
+        {
+          label: "Customer Reviews",
+          href: "/admin/reviews",
+          icon: MessageSquareQuote,
+          isActive: pathname === "/admin/reviews",
+        },
+        {
+          label: "Pages & Footer CMS",
+          href: "/admin/pages",
+          icon: FileText,
+          isActive: pathname === "/admin/pages",
         },
         {
           label: "Company, SEO & Settings",

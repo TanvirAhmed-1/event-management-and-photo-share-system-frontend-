@@ -15,6 +15,8 @@ import confetti from "canvas-confetti";
 interface ReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
+  eventId?: string;
+  defaultRoleLabel?: string;
 }
 
 // Trigger luxury gold & rose gold confetti explosion
@@ -52,7 +54,12 @@ const triggerConfetti = () => {
   }, 200);
 };
 
-export default function ReviewModal({ isOpen, onClose }: ReviewModalProps) {
+export default function ReviewModal({
+  isOpen,
+  onClose,
+  eventId,
+  defaultRoleLabel,
+}: ReviewModalProps) {
   const activeUser = useAppSelector((state) => state.auth.user);
   const [createReview, { isLoading: isSubmitting }] = useCreateReviewMutation();
 
@@ -122,6 +129,12 @@ export default function ReviewModal({ isOpen, onClose }: ReviewModalProps) {
     formData.append("name", submitName);
     formData.append("rating", rating.toString());
     formData.append("comment", comment.trim());
+    if (defaultRoleLabel) {
+      formData.append("roleLabel", defaultRoleLabel);
+    }
+    if (eventId) {
+      formData.append("eventId", eventId);
+    }
     if (avatarFile) {
       formData.append("avatar", avatarFile);
     }
@@ -130,7 +143,11 @@ export default function ReviewModal({ isOpen, onClose }: ReviewModalProps) {
       const response = await createReview(formData).unwrap();
       if (response.success) {
         triggerConfetti();
-        toast.success("Thank you for your beautiful feedback!");
+        toast.success(
+          isSuperAdmin
+            ? "Testimonial published!"
+            : "Thank you! Your review was submitted for Admin approval."
+        );
         
         // Reset states
         setRating(5);

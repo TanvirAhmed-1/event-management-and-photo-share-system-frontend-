@@ -87,6 +87,17 @@ const userApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["user"],
     }),
+    updateUserPermissionsAdmin: builder.mutation<
+      { success: boolean; message: string; data: any },
+      { id: string; permissions: string[] }
+    >({
+      query: ({ id, permissions }) => ({
+        url: `/users/admin/users/${id}/permissions`,
+        method: "PATCH",
+        body: { permissions },
+      }),
+      invalidatesTags: ["user"],
+    }),
   }),
 });
 
@@ -98,5 +109,6 @@ export const {
   useToggleUserActiveAdminMutation,
   useUpdateUserPackageAdminMutation,
   useCreateAdminUserMutation,
-  useUpdateUserRoleAdminMutation
+  useUpdateUserRoleAdminMutation,
+  useUpdateUserPermissionsAdminMutation
 } = userApi;

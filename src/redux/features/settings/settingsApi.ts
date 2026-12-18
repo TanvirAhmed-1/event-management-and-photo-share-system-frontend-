@@ -9,7 +9,18 @@ export interface PlatformSettings {
   allowSameDateRequests: boolean;
   warnAdminOnSameDate: boolean;
   serviceCities: string[];
+  cancellationPolicy?: string;
+  draftHoldHours?: number;
   updatedAt: string;
+}
+
+export interface PublicPlatformStats {
+  totalEvents: number;
+  completedEvents: number;
+  totalPhotos: number;
+  activeServices: number;
+  averageRating: number;
+  totalReviews: number;
 }
 
 const settingsApi = baseApi.injectEndpoints({
@@ -26,7 +37,7 @@ const settingsApi = baseApi.injectEndpoints({
       Partial<
         Pick<
           PlatformSettings,
-          "maxEventsPerDay" | "allowSameDateRequests" | "warnAdminOnSameDate" | "serviceCities"
+          "maxEventsPerDay" | "allowSameDateRequests" | "warnAdminOnSameDate" | "serviceCities" | "cancellationPolicy" | "draftHoldHours"
         >
       >
     >({
@@ -57,13 +68,32 @@ const settingsApi = baseApi.injectEndpoints({
     }),
     getAuditLogsAdmin: builder.query<
       { success: boolean; data: any[] },
-      number | void
+      number | { limit?: number; entity?: string; entityId?: string } | void
     >({
-      query: (limit = 25) => ({
-        url: `/settings/audit-logs?limit=${limit || 25}`,
+      query: (arg) => {
+        const params = new URLSearchParams();
+        if (typeof arg === "number") {
+          params.set("limit", String(arg));
+        } else if (arg && typeof arg === "object") {
+          if (arg.limit) params.set("limit", String(arg.limit));
+          if (arg.entity) params.set("entity", arg.entity);
+          if (arg.entityId) params.set("entityId", arg.entityId);
+        } else {
+          params.set("limit", "25");
+        }
+        return {
+          url: `/settings/audit-logs?${params.toString()}`,
+          method: "GET",
+        };
+      },
+      providesTags: ["settings", "event", "payment", "user", "service"],
+    }),
+    getPublicStats: builder.query<{ success: boolean; data: PublicPlatformStats }, void>({
+      query: () => ({
+        url: "/settings/public-stats",
         method: "GET",
       }),
-      providesTags: ["settings", "event", "payment", "user", "service"],
+      providesTags: ["settings", "event", "review", "service"],
     }),
   }),
 });
@@ -74,4 +104,5 @@ export const {
   useGetCompanyInfoQuery,
   useUpdateCompanyInfoMutation,
   useGetAuditLogsAdminQuery,
+  useGetPublicStatsQuery,
 } = settingsApi;

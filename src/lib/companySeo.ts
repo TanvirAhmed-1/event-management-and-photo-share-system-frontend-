@@ -5,6 +5,7 @@ export interface CompanySeoData {
   tagline: string;
   description: string;
   logoUrl?: string | null;
+  ogLogoUrl?: string | null;
   faviconUrl?: string | null;
   ogImageUrl?: string | null;
   siteUrl: string;
@@ -25,6 +26,9 @@ export interface CompanySeoData {
   seoTitle: string;
   seoTitleTemplate: string;
   seoDescription: string;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
+  globalSeoContent?: string | null;
   seoKeywords: string[];
   canonicalUrl?: string | null;
   googleVerification?: string | null;
@@ -40,6 +44,7 @@ export const DEFAULT_COMPANY_INFO: CompanySeoData = {
   description:
     "Bangladesh's #1 all-in-one event management marketplace and AI-powered guest photo delivery platform.",
   logoUrl: null,
+  ogLogoUrl: null,
   faviconUrl: null,
   ogImageUrl: null,
   siteUrl: "https://eventora.com.bd",
@@ -61,6 +66,10 @@ export const DEFAULT_COMPANY_INFO: CompanySeoData = {
   seoTitleTemplate: "%s | Eventora Bangladesh",
   seoDescription:
     "Plan your perfect event with Eventora. Discover curated packages, catering, lighting, and instant AI selfie photo delivery for weddings and corporate events.",
+  ogTitle: null,
+  ogDescription: null,
+  globalSeoContent:
+    "Eventora is Bangladesh's premier full-service event management marketplace and AI-powered guest photo delivery platform serving weddings, receptions, corporate summits, and birthdays across 64 districts.",
   seoKeywords: [
     "Eventora",
     "event management Bangladesh",

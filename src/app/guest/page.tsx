@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { useGetAllEventsQuery } from "@/redux/features/event/eventApi";
-import { Camera, Sparkles, ArrowRight, Search, Calendar, MapPin } from "lucide-react";
+import { useGetPublicGalleriesQuery } from "@/redux/features/event/eventApi";
+import { Camera, Sparkles, ArrowRight, Calendar, MapPin, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 
 export default function GuestPortalPage() {
   const router = useRouter();
-  const { data: eventsRes, isLoading } = useGetAllEventsQuery(undefined);
+  const { data: eventsRes, isLoading } = useGetPublicGalleriesQuery(undefined);
   const [eventCode, setEventCode] = useState("");
 
   const events = eventsRes?.data || [];
@@ -98,9 +98,17 @@ export default function GuestPortalPage() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] text-[10px] font-bold">
-                        {ev._count?.photos ?? 0} photos
+                        {ev.photoCount ?? 0} photos
                       </span>
-                      <Camera className="w-4 h-4 text-slate-400 group-hover:text-[#7C3AED] transition-colors" />
+                      <div className="flex items-center gap-1.5">
+                        {ev.requiresPin && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                            <Lock className="w-2.5 h-2.5" />
+                            <span>PIN</span>
+                          </span>
+                        )}
+                        <Camera className="w-4 h-4 text-slate-400 group-hover:text-[#7C3AED] transition-colors" />
+                      </div>
                     </div>
 
                     <h3 className="text-sm font-bold text-[#172554] group-hover:text-[#7C3AED] transition-colors mt-3 line-clamp-1">

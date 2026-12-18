@@ -205,42 +205,33 @@ export default function CompanySeoTab({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-[#172554]">OpenGraph Social Image URL</Label>
-            <Input
-              value={form.ogImageUrl || ""}
-              onChange={(e) => updateField("ogImageUrl", e.target.value)}
-              placeholder="https://.../og-banner.jpg"
-              className="h-10 text-xs"
-            />
+            <Label className="text-xs font-bold text-[#172554]">OG Share Title (Optional)</Label>
+            <Input value={form.ogTitle || ""} onChange={(e) => updateField("ogTitle", e.target.value)} placeholder="Defaults to SEO Title" className="h-10 text-xs" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-bold text-[#172554]">OG Share Description (Optional)</Label>
+            <Input value={form.ogDescription || ""} onChange={(e) => updateField("ogDescription", e.target.value)} placeholder="Defaults to SEO Description" className="h-10 text-xs" />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-[#172554]">Google Search Verification</Label>
-            <Input
-              value={form.googleVerification || ""}
-              onChange={(e) => updateField("googleVerification", e.target.value)}
-              placeholder="google-site-verification token"
-              className="h-10 text-xs font-mono"
-            />
+            <Input value={form.googleVerification || ""} onChange={(e) => updateField("googleVerification", e.target.value)} placeholder="google-site-verification token" className="h-10 text-xs font-mono" />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-[#172554]">Google Analytics ID</Label>
-            <Input
-              value={form.googleAnalyticsId || ""}
-              onChange={(e) => updateField("googleAnalyticsId", e.target.value)}
-              placeholder="G-XXXXXXXXXX"
-              className="h-10 text-xs font-mono"
-            />
+            <Input value={form.googleAnalyticsId || ""} onChange={(e) => updateField("googleAnalyticsId", e.target.value)} placeholder="G-XXXXXXXXXX" className="h-10 text-xs font-mono" />
           </div>
           <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
             <div>
               <p className="text-xs font-bold text-[#172554]">Allow Google Indexing</p>
               <p className="text-[10px] text-slate-500">Controls robots meta &amp; robots.txt</p>
             </div>
-            <Switch
-              checked={form.robotsIndex}
-              onCheckedChange={(v) => updateField("robotsIndex", v)}
-            />
+            <Switch checked={form.robotsIndex} onCheckedChange={(v) => updateField("robotsIndex", v)} />
           </div>
+        </div>
+
+        <div className="space-y-1.5 pt-2 border-t border-slate-100">
+          <Label className="text-xs font-bold text-[#172554]">Global SEO Content</Label>
+          <Textarea rows={3} value={form.globalSeoContent || ""} onChange={(e) => updateField("globalSeoContent", e.target.value)} placeholder="Global SEO brand summary & structured content used across search indexing..." className="text-xs" />
         </div>
       </div>
 

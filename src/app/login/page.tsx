@@ -121,7 +121,7 @@ function LoginForm() {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="name@example.com"
-                    className="pl-11 h-12 rounded-xl bg-white/[0.05] border-white/15 text-white placeholder:text-slate-500 focus-visible:border-[#7C3AED] focus-visible:ring-[#7C3AED]/30 text-sm"
+                    className="auth-dark-input pl-11 h-12 rounded-xl bg-[#131C36] focus-visible:bg-[#182342] border-white/15 text-white caret-white placeholder:text-slate-400 focus-visible:border-[#7C3AED] focus-visible:ring-[#7C3AED]/30 text-sm"
                     required
                   />
                 </div>
@@ -133,13 +133,12 @@ function LoginForm() {
                   <Label htmlFor="login-password" className="text-xs font-semibold text-slate-200">
                     Password
                   </Label>
-                  <button
-                    type="button"
-                    onClick={() => toast("Please contact Eventora support at support@eventora.com.bd to reset your password.")}
-                    className="text-[11px] font-medium text-[#A78BFA] hover:text-[#C4B5FD] hover:underline transition cursor-pointer"
+                  <Link
+                    href="/forgot-password"
+                    className="text-[11px] font-medium text-[#A78BFA] hover:text-[#C4B5FD] hover:underline transition"
                   >
                     Forgot password?
-                  </button>
+                  </Link>
                 </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -151,7 +150,7 @@ function LoginForm() {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
-                    className="pl-11 pr-11 h-12 rounded-xl bg-white/[0.05] border-white/15 text-white placeholder:text-slate-500 focus-visible:border-[#7C3AED] focus-visible:ring-[#7C3AED]/30 text-sm"
+                    className="auth-dark-input pl-11 pr-11 h-12 rounded-xl bg-[#131C36] focus-visible:bg-[#182342] border-white/15 text-white caret-white placeholder:text-slate-400 focus-visible:border-[#7C3AED] focus-visible:ring-[#7C3AED]/30 text-sm"
                     required
                   />
                   <button

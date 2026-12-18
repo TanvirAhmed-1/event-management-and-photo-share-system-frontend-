@@ -52,6 +52,7 @@ import EventMilestonePaymentCard from "@/components/ui/payment/EventMilestonePay
 import EventLifecycleStepper, {
   formatEventStatusLabel,
 } from "@/components/ui/events/EventLifecycleStepper";
+import EventPlanningChecklist from "@/components/ui/events/EventPlanningChecklist";
 import ReviewModal from "@/app/dashboard/ReviewModal";
 import toast from "react-hot-toast";
 import Link from "next/link";
@@ -319,6 +320,11 @@ export default function EventDetail() {
             event={event}
             onOpenReview={() => setReviewOpen(true)}
           />
+        )}
+
+        {/* Planning Checklist, Hold Countdown & Gallery Privacy PIN */}
+        {event && (
+          <EventPlanningChecklist event={event} onUpdated={() => refetchEvent()} />
         )}
 
         {/* Booked Event Package, Services, Food Catering & Budget Summary */}
@@ -592,7 +598,16 @@ export default function EventDetail() {
           event={event}
         />
 
-        <ReviewModal isOpen={reviewOpen} onClose={() => setReviewOpen(false)} />
+        <ReviewModal
+          isOpen={reviewOpen}
+          onClose={() => setReviewOpen(false)}
+          eventId={event?.id}
+          defaultRoleLabel={
+            event?.eventType?.name
+              ? `${event.eventType.name} Host`
+              : "Verified Client"
+          }
+        />
 
         <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
           <DialogContent className="max-w-md rounded-3xl">

@@ -43,12 +43,15 @@ import {
   Crown,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import NotificationBell from "@/components/shared/NotificationBell";
+import { useLanguage } from "@/context/LanguageContext";
 import EventoraLogo from "./EventoraLogo";
 import QuickEditProfileSheet from "./QuickEditProfileSheet";
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { locale, toggleLocale } = useLanguage();
   const dispatch = useAppDispatch();
   const { user, token } = useAppSelector((state) => state.auth);
 
@@ -280,6 +283,19 @@ export default function Navbar() {
 
             {/* 3. Right: Search & Auth / Avatar Profile Menu */}
             <div className="flex items-center gap-2.5 sm:gap-3">
+              {/* Language Switcher (EN / বাংলা) */}
+              <button
+                type="button"
+                onClick={toggleLocale}
+                title="Switch Language (English / বাংলা)"
+                className="h-9 px-2.5 rounded-full border border-slate-200/80 bg-slate-50 hover:bg-purple-50 hover:border-purple-200 text-[11px] font-extrabold text-[#172554] hover:text-[#7C3AED] transition cursor-pointer"
+              >
+                {locale === "en" ? "বাংলা" : "EN"}
+              </button>
+
+              {/* In-App Notifications Bell */}
+              <NotificationBell />
+
               {/* Search Icon Button */}
               <button
                 onClick={() => setSearchOpen(true)}
@@ -407,13 +423,17 @@ export default function Navbar() {
                           href={
                             user.role === "SUPER_ADMIN" || user.role === "ADMIN"
                               ? "/admin/packages"
-                              : "/dashboard/storage"
+                              : "/dashboard/notifications"
                           }
                           onClick={() => setProfileMenuOpen(false)}
                           className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-purple-50/80 hover:text-[#7C3AED] transition"
                         >
                           <HardDrive className="w-4 h-4 text-[#7C3AED]" />
-                          <span>Subscription & Storage</span>
+                          <span>
+                            {user.role === "SUPER_ADMIN" || user.role === "ADMIN"
+                              ? "Packages & Plans"
+                              : "Notifications & Alerts"}
+                          </span>
                         </Link>
 
                         <Link

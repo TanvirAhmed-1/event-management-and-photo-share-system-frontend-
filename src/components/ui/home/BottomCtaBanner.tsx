@@ -1,11 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles, ScanFace } from "lucide-react";
+import { ArrowRight, Sparkles, ScanFace, MessageSquare } from "lucide-react";
 import Container from "@/components/shared/Container";
+import RequestQuoteDialog from "@/components/shared/RequestQuoteDialog";
 
 export default function BottomCtaBanner() {
+  const [quoteOpen, setQuoteOpen] = useState(false);
+
   return (
     <section className="w-full py-6 lg:py-7 bg-[#172554] text-white border-t border-white/10">
       <Container>
@@ -23,12 +26,12 @@ export default function BottomCtaBanner() {
             </h3>
 
             <p className="text-xs sm:text-sm text-slate-200 leading-snug">
-              Join thousands of happy hosts across Bangladesh and delight every guest with instant AI selfie photo delivery.
+              Book online with 30% bKash advance or request a custom quote from our senior event planners.
             </p>
           </div>
 
-          {/* Right: Sleek Dual CTAs */}
-          <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+          {/* Right: Sleek CTAs */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
             <Link
               href="/events/new"
               className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-[#7C3AED]/30 transition whitespace-nowrap"
@@ -36,16 +39,26 @@ export default function BottomCtaBanner() {
               <span>Start Booking Event</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
+            <button
+              type="button"
+              onClick={() => setQuoteOpen(true)}
+              className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-[#F5B942] hover:bg-amber-400 text-[#172554] text-xs sm:text-sm font-extrabold transition whitespace-nowrap cursor-pointer"
+            >
+              <MessageSquare className="w-4 h-4" />
+              <span>Talk to Planner</span>
+            </button>
             <Link
               href="/guest"
-              className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition whitespace-nowrap"
+              className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition whitespace-nowrap"
             >
               <ScanFace className="w-4 h-4 text-[#F5B942]" />
-              <span>Find Event Photos</span>
+              <span>Find Photos</span>
             </Link>
           </div>
         </div>
       </Container>
+
+      <RequestQuoteDialog open={quoteOpen} onOpenChange={setQuoteOpen} />
     </section>
   );
 }

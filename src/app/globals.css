@@ -177,6 +177,34 @@ h1, h2, h3, h4, h5, h6 {
   animation: aiFloatBounce 3s ease-in-out infinite;
 }
 
+@keyframes eventoraMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-eventora-marquee {
+  display: flex;
+  width: max-content;
+  animation: eventoraMarquee 34s linear infinite;
+  will-change: transform;
+}
+
+.animate-eventora-marquee:hover {
+  animation-play-state: paused;
+}
+
+input.auth-dark-input:-webkit-autofill,
+input.auth-dark-input:-webkit-autofill:hover,
+input.auth-dark-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff !important;
+  -webkit-box-shadow: 0 0 0px 1000px #131c36 inset !important;
+  caret-color: #ffffff;
+}
+
 /* Clean A4 PDF / Print Isolation for Eventora Invoices & Table QR Standees */
 @media print {
   body {

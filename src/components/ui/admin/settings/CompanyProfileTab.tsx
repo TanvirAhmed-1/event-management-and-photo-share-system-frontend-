@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { CompanyInfo } from "@/redux/features/settings/settingsApi";
+import CompanyBrandUploader from "./CompanyBrandUploader";
 
 interface CompanyProfileTabProps {
   form: CompanyInfo;
@@ -69,14 +70,34 @@ export default function CompanyProfileTab({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-[#172554]">Logo URL (Optional)</Label>
+            <Label className="text-xs font-bold text-[#172554]">Favicon URL (Optional)</Label>
             <Input
-              value={form.logoUrl || ""}
-              onChange={(e) => updateField("logoUrl", e.target.value)}
-              placeholder="https://eventora.com.bd/logo.png"
+              value={form.faviconUrl || ""}
+              onChange={(e) => updateField("faviconUrl", e.target.value)}
+              placeholder="https://eventora.com.bd/favicon.ico"
               className="h-10 text-xs"
             />
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CompanyBrandUploader
+            label="Brand Logo"
+            helperText="Displayed across header, footer & A4 PDF invoices"
+            value={form.logoUrl || ""}
+            onChange={(url) => updateField("logoUrl", url)}
+            placeholder="https://.../logo.png"
+          />
+          <CompanyBrandUploader
+            label="OG Logo / Social Share Banner"
+            helperText="Used for OpenGraph (Facebook, WhatsApp, LinkedIn) previews"
+            value={form.ogLogoUrl || form.ogImageUrl || ""}
+            onChange={(url) => {
+              updateField("ogLogoUrl", url);
+              updateField("ogImageUrl", url);
+            }}
+            placeholder="https://.../og-logo.jpg"
+          />
         </div>
 
         <div className="space-y-1.5">

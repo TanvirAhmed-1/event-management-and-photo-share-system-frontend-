@@ -136,6 +136,37 @@ const eventApi = baseApi.injectEndpoints({
       }),
       providesTags: ["service", "event", "operations"],
     }),
+    getPublicGalleries: builder.query<
+      {
+        success: boolean;
+        data: Array<{
+          id: string;
+          title: string;
+          eventDate?: string | null;
+          venue?: string | null;
+          photoCount: number;
+          requiresPin: boolean;
+        }>;
+      },
+      void
+    >({
+      query: () => ({
+        url: "/events/public-galleries",
+        method: "GET",
+      }),
+      providesTags: ["event"],
+    }),
+    updateGalleryPin: builder.mutation<
+      { success: boolean; message: string; data: { id: string; galleryPin: string | null } },
+      { eventId: string; pin: string | null }
+    >({
+      query: ({ eventId, pin }) => ({
+        url: `/events/${eventId}/gallery-pin`,
+        method: "PATCH",
+        body: { pin },
+      }),
+      invalidatesTags: ["event"],
+    }),
   }),
 });
 
@@ -156,4 +187,6 @@ export const {
   useCustomCreateEventMutation,
   useCancelEventMutation,
   useCheckVendorAvailabilityQuery,
+  useGetPublicGalleriesQuery,
+  useUpdateGalleryPinMutation,
 } = eventApi;

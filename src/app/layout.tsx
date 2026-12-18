@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
+import { LanguageProvider } from "@/context/LanguageContext";
 import Navbar from "@/components/shared/Navbar";
 import MobileBottomNav from "@/components/shared/MobileBottomNav";
 import Footer from "@/components/shared/Footer";
@@ -55,19 +56,23 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
     },
     openGraph: {
-      title: company.seoTitle,
-      description: company.seoDescription,
+      title: company.ogTitle || company.seoTitle,
+      description: company.ogDescription || company.seoDescription,
       url: canonical,
       siteName: company.companyName,
       locale: "en_BD",
       type: "website",
-      ...(company.ogImageUrl ? { images: [{ url: company.ogImageUrl }] } : {}),
+      ...(company.ogLogoUrl || company.ogImageUrl
+        ? { images: [{ url: (company.ogLogoUrl || company.ogImageUrl)! }] }
+        : {}),
     },
     twitter: {
       card: "summary_large_image",
-      title: company.seoTitle,
-      description: company.seoDescription,
-      ...(company.ogImageUrl ? { images: [company.ogImageUrl] } : {}),
+      title: company.ogTitle || company.seoTitle,
+      description: company.ogDescription || company.seoDescription,
+      ...(company.ogLogoUrl || company.ogImageUrl
+        ? { images: [(company.ogLogoUrl || company.ogImageUrl)!] }
+        : {}),
     },
   };
 }
@@ -133,14 +138,16 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <Providers>
-          <ThreeDBackground />
-          <Navbar />
-          <main className="flex-grow flex flex-col relative z-10 pb-20 lg:pb-0">
-            {children}
-          </main>
-          <Footer />
-          <MobileBottomNav />
-          <AIChatWidget />
+          <LanguageProvider>
+            <ThreeDBackground />
+            <Navbar />
+            <main className="flex-grow flex flex-col relative z-10 pb-20 lg:pb-0">
+              {children}
+            </main>
+            <Footer />
+            <MobileBottomNav />
+            <AIChatWidget />
+          </LanguageProvider>
         </Providers>
       </body>
     </html>

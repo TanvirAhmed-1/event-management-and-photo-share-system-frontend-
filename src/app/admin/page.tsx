@@ -34,6 +34,7 @@ import AdminQuickModulesGrid, {
   QuickModuleCardItem,
 } from "@/components/ui/admin/overview/AdminQuickModulesGrid";
 import AdminAuditFeed from "@/components/ui/admin/overview/AdminAuditFeed";
+import AdminTodayStrip from "@/components/ui/admin/AdminTodayStrip";
 
 export default function AdminDashboardPage() {
   const { user } = useAppSelector((state) => state.auth);
@@ -211,6 +212,9 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* 0. Today's Operations Strip */}
+      <AdminTodayStrip />
 
       {/* 1. Needs Your Attention Action Queue */}
       <AdminActionQueue

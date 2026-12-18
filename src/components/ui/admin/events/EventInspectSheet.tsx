@@ -23,6 +23,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import EventInspectSelections from "./EventInspectSelections";
+import EventActivityTimeline from "./EventActivityTimeline";
 import {
   EventStatusDecision,
   getEventDateKey,
@@ -214,6 +215,8 @@ export default function EventInspectSheet({
                   {inspectEvent.description}
                 </div>
               )}
+
+              {inspectEvent.id && <EventActivityTimeline eventId={inspectEvent.id} />}
             </div>
           )}
         </div>

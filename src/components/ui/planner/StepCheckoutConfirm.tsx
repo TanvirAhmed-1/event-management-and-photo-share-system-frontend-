@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { EventWizardState } from "./types";
 import { calculateCosts } from "./EventCostSummary";
+import { useGetPlatformSettingsQuery } from "@/redux/features/settings/settingsApi";
 import Link from "next/link";
 
 interface StepCheckoutConfirmProps {
@@ -40,6 +41,10 @@ export default function StepCheckoutConfirm({
 }: StepCheckoutConfirmProps) {
   const { grandTotal, preEventAmount, finalSettlementAmount } = calculateCosts(state);
   const advance30 = Math.round(grandTotal * 0.3);
+  const { data: settingsRes } = useGetPlatformSettingsQuery();
+  const cancellationPolicy =
+    settingsRes?.data?.cancellationPolicy ||
+    "Full refund if cancelled 14+ days before event. 50% refund of advance if cancelled 7–13 days prior. Non-refundable within 7 days of event date.";
 
   // If booking is confirmed, show Invoice & Unique Booking ID
   if (confirmedInvoice) {
@@ -252,6 +257,15 @@ export default function StepCheckoutConfirm({
             <p className="text-sm font-black text-[#172554] mt-0.5">৳{finalSettlementAmount.toLocaleString()}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">Remaining balance on event day</p>
           </div>
+        </div>
+      </div>
+
+      {/* Transparent Cancellation & Refund Policy */}
+      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/85 flex items-start gap-2.5 text-xs text-slate-600">
+        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+        <div>
+          <span className="font-extrabold text-[#172554]">Cancellation &amp; Refund Policy: </span>
+          <span>{cancellationPolicy}</span>
         </div>
       </div>
 
