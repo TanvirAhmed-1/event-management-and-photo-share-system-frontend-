@@ -600,7 +600,7 @@ export default function AIChatWidget() {
             type="button"
             onClick={() => setIsOpen(true)}
             aria-label="Open Eventora AI Event Planner"
-            className="group relative flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-gradient-to-r from-[#172554] via-[#4C1D95] to-[#7C3AED] text-white shadow-2xl shadow-[#7C3AED]/40 border border-purple-300/35 hover:scale-105 active:scale-95 transition-all animate-ai-float cursor-pointer"
+            className="group relative flex items-center gap-2.5 p-2 md:pl-2.5 md:pr-4 md:py-2 rounded-full bg-gradient-to-r from-[#172554] via-[#4C1D95] to-[#7C3AED] text-white shadow-2xl shadow-[#7C3AED]/40 border border-purple-300/35 hover:scale-105 active:scale-95 transition-all animate-ai-float cursor-pointer"
           >
             {/* Pulsing Online Dot */}
             <span className="absolute -top-1 -right-0.5 flex h-3.5 w-3.5">
@@ -610,7 +610,7 @@ export default function AIChatWidget() {
 
             <RobotMascotSVG size={38} />
 
-            <div className="text-left leading-tight">
+            <div className="hidden md:block text-left leading-tight">
               <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#F5B942] uppercase tracking-wider">
                 <Sparkles className="w-2.5 h-2.5" />
                 <span>Ask AI</span>

@@ -13,6 +13,11 @@ import { Home, Layers, Package, Wrench, User } from "lucide-react";
 export default function MobileBottomNav() {
   const pathname = usePathname();
   const { user, token } = useAppSelector((state) => state.auth);
+
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   const isAuthenticated = Boolean(token && user);
 
   const profileHref = isAuthenticated

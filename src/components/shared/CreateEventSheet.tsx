@@ -1392,7 +1392,7 @@ export default function CreateEventSheet({
                                 {srv.packages && srv.packages.length > 0 && (
                                   <div className="space-y-1.5">
                                     <span className="text-[10px] font-extrabold uppercase text-[#7C3AED] block">
-                                      Choose Package Tier:
+                                      Choose Service Option:
                                     </span>
                                     <div className="space-y-1.5">
                                       {srv.packages.map((sp) => {

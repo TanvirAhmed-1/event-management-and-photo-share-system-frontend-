@@ -1,10 +1,11 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   useGetEventByIdQuery,
   useCancelEventMutation,
 } from "@/redux/features/event/eventApi";
+import { useGetEventGuestsQuery } from "@/redux/features/guest/guestApi";
 import { useGetPhotosByEventQuery, useUploadPhotosMutation, useDeletePhotoMutation } from "@/redux/features/photo/photoApi";
 import { useReprocessEventMutation } from "@/redux/features/ai/aiApi";
 import { useAppSelector } from "@/redux/hook";
@@ -53,6 +54,8 @@ import EventLifecycleStepper, {
   formatEventStatusLabel,
 } from "@/components/ui/events/EventLifecycleStepper";
 import EventPlanningChecklist from "@/components/ui/events/EventPlanningChecklist";
+import EventGuestManager from "@/components/ui/guests/EventGuestManager";
+import EventGateCheckIn from "@/components/ui/guests/EventGateCheckIn";
 import ReviewModal from "@/app/dashboard/ReviewModal";
 import toast from "react-hot-toast";
 import Link from "next/link";
@@ -60,9 +63,20 @@ import Link from "next/link";
 export default function EventDetail() {
   const { id } = useParams() as { id: string };
   const router = useRouter();
+  const searchParams = useSearchParams();
   const token = useAppSelector((state) => state.auth.token);
 
+  const initialTabParam = searchParams.get("tab");
+  const [activeSection, setActiveSection] = useState<"overview" | "guests" | "checkin">(
+    initialTabParam === "guests"
+      ? "guests"
+      : initialTabParam === "checkin"
+      ? "checkin"
+      : "overview"
+  );
+
   const { data: eventResponse, isLoading: eventLoading, refetch: refetchEvent } = useGetEventByIdQuery(id);
+  const { data: guestsPreviewRes } = useGetEventGuestsQuery({ eventId: id }, { skip: !id });
   const { data: photosResponse, isLoading: photosLoading, refetch: refetchPhotos } = useGetPhotosByEventQuery(id);
   const [uploadPhotos, { isLoading: uploadLoading }] = useUploadPhotosMutation();
   const [deletePhoto] = useDeletePhotoMutation();
@@ -314,6 +328,77 @@ export default function EventDetail() {
           </div>
         </div>
 
+        {/* Workspace Section Tabs: Overview & Gallery | Guests & RSVP | Gate Check-In */}
+        <div className="inline-flex flex-wrap p-1.5 rounded-2xl bg-white border border-slate-200/85 shadow-xs gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveSection("overview")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              activeSection === "overview"
+                ? "bg-[#172554] text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-50 hover:text-[#172554]"
+            }`}
+          >
+            <ImageIcon className="w-3.5 h-3.5" />
+            <span>Overview &amp; Gallery</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection("guests")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              activeSection === "guests"
+                ? "bg-[#7C3AED] text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-50 hover:text-[#172554]"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Guests &amp; RSVP</span>
+            {(guestsPreviewRes?.data?.summary?.totalRecords ?? 0) > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                  activeSection === "guests"
+                    ? "bg-white/20 text-white"
+                    : "bg-purple-100 text-[#7C3AED]"
+                }`}
+              >
+                {guestsPreviewRes?.data?.summary?.confirmedHeadcount ?? 0}/
+                {guestsPreviewRes?.data?.summary?.totalInvitedHeadcount ?? 0}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection("checkin")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              activeSection === "checkin"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-50 hover:text-[#172554]"
+            }`}
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>Gate Check-In</span>
+            {(guestsPreviewRes?.data?.summary?.checkedInHeadcount ?? 0) > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                  activeSection === "checkin"
+                    ? "bg-white/20 text-white"
+                    : "bg-emerald-100 text-emerald-700"
+                }`}
+              >
+                {guestsPreviewRes?.data?.summary?.checkedInHeadcount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {activeSection === "guests" && (
+          <EventGuestManager eventId={id} onEventUpdated={() => refetchEvent()} />
+        )}
+
+        {activeSection === "checkin" && <EventGateCheckIn eventId={id} />}
+
+        {activeSection === "overview" && (
+          <>
         {/* End-to-End Event Lifecycle Progress */}
         {event && (
           <EventLifecycleStepper
@@ -570,6 +655,8 @@ export default function EventDetail() {
             </div>
           )}
         </div>
+          </>
+        )}
 
         <DeleteConfirmDialog
           open={Boolean(deletePhotoId)}

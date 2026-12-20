@@ -91,7 +91,7 @@ export default function LoginShowcaseSlider() {
               unoptimized
               sizes="(max-width: 1024px) 100vw, 50vw"
               priority={index === 0}
-              className="object-cover object-center"
+              className="object-cover object-top lg:object-center"
             />
           </div>
         );
@@ -116,14 +116,14 @@ export default function LoginShowcaseSlider() {
         </div>
 
         {/* Bottom Editorial Caption + Interactive Controls */}
-        <div className="rounded-2xl bg-[#070B19]/45 backdrop-blur-md border border-white/10 p-4 sm:p-6 shadow-xl">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#F5B942]">
+        <div className="p-0 lg:rounded-2xl lg:bg-[#070B19]/45 lg:backdrop-blur-md lg:border lg:border-white/10 lg:p-6 lg:shadow-xl">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#F5B942]">
             {currentSlide.badge}
           </p>
-          <h2 className="font-heading text-xl sm:text-2xl lg:text-[26px] font-extrabold text-white tracking-tight leading-snug mt-1.5">
+          <h2 className="font-heading text-lg sm:text-xl lg:text-[26px] font-extrabold text-white tracking-tight leading-snug mt-1">
             {currentSlide.title}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-200/90 mt-2 max-w-md leading-relaxed hidden sm:block">
+          <p className="text-xs sm:text-sm text-slate-200/90 mt-2 max-w-md leading-relaxed hidden lg:block">
             {currentSlide.description}
           </p>
 

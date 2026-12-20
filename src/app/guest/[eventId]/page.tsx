@@ -2,8 +2,9 @@
 
 import { useParams } from "next/navigation";
 import { useSearchFaceMutation } from "@/redux/features/ai/aiApi";
+import { useGetPublicEventGuestInfoQuery } from "@/redux/features/guest/guestApi";
 import { useState, useRef } from "react";
-import { Camera, Upload, RefreshCw, Sparkles, CameraOff, ArrowLeft, Lock } from "lucide-react";
+import { Camera, Upload, RefreshCw, Sparkles, CameraOff, ArrowLeft, Lock, Calendar, MapPin, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import MatchedPhotosGrid from "@/components/ui/guest/MatchedPhotosGrid";
@@ -11,6 +12,8 @@ import MatchedPhotosGrid from "@/components/ui/guest/MatchedPhotosGrid";
 export default function GuestScanner() {
   const { eventId } = useParams() as { eventId: string };
   const [searchFace, { isLoading: matchingLoading }] = useSearchFaceMutation();
+  const { data: publicEventRes } = useGetPublicEventGuestInfoQuery({ eventId });
+  const publicEvent = publicEventRes?.data?.event || null;
 
   const [selfieFile, setSelfieFile] = useState<File | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
@@ -93,7 +96,7 @@ export default function GuestScanner() {
     }
 
     const formData = new FormData();
-    formData.append("eventId", eventId);
+    formData.append("eventId", publicEvent?.id || eventId);
     formData.append("selfie", selfieFile);
     if (galleryPin.trim()) {
       formData.append("pin", galleryPin.trim());
@@ -132,17 +135,48 @@ export default function GuestScanner() {
         </Link>
 
         {/* Header */}
-        <div className="text-center max-w-xl mx-auto">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-bold border border-purple-200 mb-3">
+        <div className="text-center max-w-xl mx-auto space-y-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-bold border border-purple-200">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>AI Face Match Portal</span>
+            <span>{publicEvent?.eventTypeName || "AI Face Match Portal"}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#172554] tracking-tight">
-            Find Your Event Photos
+            {publicEvent?.title || "Find Your Event Photos"}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Capture or upload a selfie. Eventora's facial recognition will instantly locate every photo of you!
+          {publicEvent && (
+            <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-semibold text-slate-600">
+              {publicEvent.eventDate && (
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-[#7C3AED]" />
+                  {new Date(publicEvent.eventDate).toLocaleDateString()}
+                </span>
+              )}
+              {publicEvent.venue && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-[#7C3AED]" />
+                  {publicEvent.venue}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 text-[#7C3AED]">
+                <Camera className="w-3.5 h-3.5" />
+                {publicEvent.photoCount ?? 0} photos
+              </span>
+            </div>
+          )}
+          <p className="text-xs sm:text-sm text-slate-500">
+            Capture or upload a selfie. Eventora&apos;s facial recognition will instantly locate every photo of you!
           </p>
+          {publicEvent?.rsvpEnabled && (
+            <div className="pt-1">
+              <Link
+                href={`/rsvp/${publicEvent.eventNo || publicEvent.id}`}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Need to RSVP or get your Entry Pass?</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* 2-Column Interface: Camera / Upload on left + Matched Photos on right */}
@@ -165,35 +199,33 @@ export default function GuestScanner() {
               )}
             </div>
 
-            {/* Optional / Required Gallery Privacy PIN */}
-            <div
-              className={`rounded-2xl p-3.5 border transition ${
-                pinRequiredError
-                  ? "bg-amber-50 border-amber-400 ring-2 ring-amber-200"
-                  : "bg-slate-50 border-slate-200/80"
-              }`}
-            >
-              <label className="flex items-center gap-1.5 text-xs font-bold text-[#172554] mb-1.5">
-                <Lock className="w-3.5 h-3.5 text-[#7C3AED]" />
-                <span>
-                  {pinRequiredError
-                    ? "Host Gallery PIN Required *"
-                    : "Gallery PIN (if provided by host)"}
-                </span>
-              </label>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                value={galleryPin}
-                onChange={(e) => {
-                  setGalleryPin(e.target.value);
-                  setPinRequiredError(false);
-                }}
-                placeholder="Enter 4–6 digit PIN (leave blank if public)"
-                className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED]"
-              />
-            </div>
+            {/* Gallery Privacy PIN (shown only when host enabled PIN protection) */}
+            {(publicEvent?.requiresPin || pinRequiredError) && (
+              <div
+                className={`rounded-2xl p-3.5 border transition ${
+                  pinRequiredError
+                    ? "bg-amber-50 border-amber-400 ring-2 ring-amber-200"
+                    : "bg-slate-50 border-slate-200/80"
+                }`}
+              >
+                <label className="flex items-center gap-1.5 text-xs font-bold text-[#172554] mb-1.5">
+                  <Lock className="w-3.5 h-3.5 text-[#7C3AED]" />
+                  <span>Host Gallery PIN Required *</span>
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={galleryPin}
+                  onChange={(e) => {
+                    setGalleryPin(e.target.value);
+                    setPinRequiredError(false);
+                  }}
+                  placeholder="Enter 4–6 digit PIN from host"
+                  className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED]"
+                />
+              </div>
+            )}
 
             {/* Camera Controls */}
             <div className="grid grid-cols-2 gap-3">

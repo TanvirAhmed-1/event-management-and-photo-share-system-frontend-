@@ -28,8 +28,8 @@ export default function NotificationBell() {
   const unreadCount = data?.data?.unreadCount || 0;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Popover open={open} onOpenChange={setOpen} className="w-auto shrink-0">
+      <PopoverTrigger asChild className="w-auto">
         <button
           type="button"
           aria-label="Notifications"
@@ -44,7 +44,7 @@ export default function NotificationBell() {
         </button>
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-80 sm:w-96 p-0 rounded-2xl overflow-hidden shadow-xl">
+      <PopoverContent align="end" className="w-[min(22rem,calc(100vw-24px))] p-0 rounded-2xl overflow-hidden shadow-xl">
         <div className="px-4 py-3 bg-[#0B1228] text-white flex items-center justify-between">
           <div>
             <h4 className="text-xs font-extrabold">Notifications</h4>

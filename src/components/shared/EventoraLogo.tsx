@@ -71,7 +71,7 @@ export default function EventoraLogo({
           Eventora
         </span>
         <span
-          className={`font-sans tracking-wider uppercase font-semibold text-slate-500 mt-0.5 ${subTextSizes[size]} ${
+          className={`hidden sm:block font-sans tracking-wider uppercase font-semibold text-slate-500 mt-0.5 ${subTextSizes[size]} ${
             inverted ? "text-slate-300" : "text-slate-500"
           }`}
         >

@@ -12,13 +12,13 @@ import {
 } from "lucide-react";
 import Container from "@/components/shared/Container";
 import { useGetPlatformSettingsQuery } from "@/redux/features/settings/settingsApi";
-import { useGetAllEventsQuery } from "@/redux/features/event/eventApi";
+import { useGetPublicGalleriesQuery } from "@/redux/features/event/eventApi";
 
 export default function SeoLocationsAndVenues() {
   const { data: settingsRes, isLoading: settingsLoading } =
     useGetPlatformSettingsQuery();
   const { data: eventsRes, isLoading: eventsLoading } =
-    useGetAllEventsQuery(undefined);
+    useGetPublicGalleriesQuery(undefined);
 
   const cities: string[] = useMemo(() => {
     return Array.isArray(settingsRes?.data?.serviceCities)
@@ -144,7 +144,7 @@ export default function SeoLocationsAndVenues() {
 
             <div>
               <h3 className="text-xl sm:text-2xl font-extrabold text-[#172554] tracking-tight">
-                {activeCity || "Bangladesh"} Events &amp; Venues
+                {`${activeCity || "Bangladesh"} Events & Venues`}
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl mt-1.5">
                 Book verified photography, stage decor, gourmet catering, and instant AI selfie photo delivery for celebrations in{" "}

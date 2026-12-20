@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Sparkles,
-  Check,
   ScanFace,
   Zap,
   ShieldCheck,
@@ -37,7 +36,6 @@ export default function PremiumServices() {
 
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedPricingModel, setSelectedPricingModel] = useState<string>("ALL");
-  const [selectedTierByService, setSelectedTierByService] = useState<Record<string, number>>({});
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const getFallbackImage = (catSlug?: string) => {
@@ -157,22 +155,12 @@ export default function PremiumServices() {
 
     const categoryName = item.category?.name || "Curated Service";
     const pkgs: any[] = Array.isArray(item.packages) ? item.packages : [];
-    const activeTierIdx = selectedTierByService[item.id] ?? 0;
-    const activePkg = pkgs[activeTierIdx] || null;
-
-    const effectivePrice = activePkg ? activePkg.price : item.basePrice;
-    const effectiveModel = activePkg ? activePkg.pricingModel : item.pricingModel;
-    const priceLabel = formatPricing(effectivePrice, effectiveModel, item.unitLabel);
-    const modelBadge = getPricingModelBadge(effectiveModel);
-
-    const minTierPrice =
+    const minPrice =
       pkgs.length > 0
         ? Math.min(...pkgs.map((p: any) => Number(p.price || 0)))
         : Number(item.basePrice || 0);
-    const maxTierPrice =
-      pkgs.length > 0
-        ? Math.max(...pkgs.map((p: any) => Number(p.price || 0)))
-        : Number(item.basePrice || 0);
+    const startingPriceLabel = formatPricing(minPrice, item.pricingModel, item.unitLabel);
+    const modelBadge = getPricingModelBadge(item.pricingModel);
 
     return (
       <div
@@ -205,16 +193,11 @@ export default function PremiumServices() {
             >
               {modelBadge.label}
             </span>
-            {pkgs.length > 1 && (
-              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold backdrop-blur-md truncate">
-                ৳{minTierPrice.toLocaleString()} – ৳{maxTierPrice.toLocaleString()}
-              </span>
-            )}
           </div>
         </div>
 
         {/* Card Content */}
-        <div className="p-4 flex flex-col justify-between flex-grow space-y-2.5">
+        <div className="p-4 flex flex-col justify-between flex-grow space-y-3">
           <div>
             <div className="flex items-start justify-between gap-1.5">
               <h3 className="text-sm sm:text-[15px] font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors line-clamp-1">
@@ -230,85 +213,26 @@ export default function PremiumServices() {
 
             <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
               {item.description ||
-                "Verified professional event service with flexible package tiers."}
+                "Verified professional event service with flexible options."}
             </p>
-
-            {/* Interactive Price Tier Selector */}
-            {pkgs.length > 0 && (
-              <div className="mt-2.5 pt-2.5 border-t border-slate-100 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                    Package Tier ({pkgs.length})
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1">
-                  {pkgs.slice(0, 3).map((pkg: any, pIdx: number) => {
-                    const isSelected = activeTierIdx === pIdx;
-                    const tierShortLabels = ["Starter", "Premium", "Royal"];
-                    const tierLabel = tierShortLabels[pIdx] || `Tier ${pIdx + 1}`;
-                    return (
-                      <button
-                        key={pkg.id || pIdx}
-                        type="button"
-                        onClick={() =>
-                          setSelectedTierByService((prev) => ({
-                            ...prev,
-                            [item.id]: pIdx,
-                          }))
-                        }
-                        className={`px-1.5 py-1.5 rounded-lg border text-left transition-all cursor-pointer ${
-                          isSelected
-                            ? "bg-purple-50/90 border-[#7C3AED] text-[#172554] ring-1 ring-[#7C3AED]/30 shadow-2xs"
-                            : "bg-slate-50/80 border-slate-200/80 text-slate-600 hover:bg-slate-100"
-                        }`}
-                      >
-                        <div className="text-[9px] font-bold text-slate-400 truncate">
-                          {tierLabel}
-                        </div>
-                        <div
-                          className={`text-[11px] font-extrabold truncate ${
-                            isSelected ? "text-[#7C3AED]" : "text-[#172554]"
-                          }`}
-                        >
-                          ৳{Number(pkg.price || 0).toLocaleString()}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activePkg && (
-                  <div className="p-2 rounded-lg bg-slate-50/90 border border-slate-100 space-y-1">
-                    <div className="text-[11px] font-extrabold text-[#172554] truncate">
-                      {activePkg.name}
-                    </div>
-                    {Array.isArray(activePkg.features) && activePkg.features.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {activePkg.features.slice(0, 2).map((feat: string, fIdx: number) => (
-                          <span
-                            key={fIdx}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white border border-slate-200/80 text-[10px] font-semibold text-slate-600 max-w-full truncate"
-                          >
-                            <Check className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
-                            <span className="truncate">{feat}</span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
 
-          {/* Card Footer: Selected Price + Book Action */}
+          {/* Card Footer: Clean Starting Price + Book Action */}
           <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="block text-[9px] font-bold uppercase text-slate-400">
-                {activePkg ? "Selected Tier" : "Starting Price"}
-              </span>
-              <p className="text-xs sm:text-sm font-black text-[#7C3AED] truncate">{priceLabel}</p>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[9px] font-bold uppercase text-slate-400">
+                  {pkgs.length > 1 ? "Starting From" : "Price"}
+                </span>
+                {pkgs.length > 1 && (
+                  <span className="text-[9px] font-bold text-[#7C3AED] bg-purple-50 px-1.5 py-0.5 rounded-full">
+                    {pkgs.length} options
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm font-black text-[#7C3AED] truncate tabular-nums">
+                {pkgs.length > 1 ? `From ${startingPriceLabel}` : startingPriceLabel}
+              </p>
             </div>
 
             <Link
@@ -338,7 +262,7 @@ export default function PremiumServices() {
               Our Premium Services
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
-              Explore food &amp; catering buffets, architectural lighting, AI cloud photo storage, photography, stages, and venues — each with multiple price tiers.
+              Explore food &amp; catering buffets, architectural lighting, AI cloud photo storage, photography, stages, and venues — transparent starting prices with customizable options in checkout.
             </p>
           </div>
 
@@ -482,7 +406,7 @@ export default function PremiumServices() {
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500">
-                          Compare starter, premium &amp; royal price tiers for {group.name.toLowerCase()}
+                          Verified {group.name.toLowerCase()} services with transparent pricing
                         </p>
                       </div>
                     </div>

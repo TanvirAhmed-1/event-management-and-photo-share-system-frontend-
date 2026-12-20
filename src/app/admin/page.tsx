@@ -188,26 +188,26 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
           <Link
             href="/admin/payments"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#E2136E] hover:bg-[#c80e60] text-white text-xs font-extrabold shadow-xs transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#E2136E] hover:bg-[#c80e60] text-white text-xs font-extrabold shadow-xs transition whitespace-nowrap"
           >
-            <CreditCard className="w-4 h-4" />
-            <span>Collect Office Payment</span>
+            <CreditCard className="w-4 h-4 shrink-0" />
+            <span>Collect Payment</span>
           </Link>
           <Link
             href="/admin/services?tab=stock"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-purple-50 border border-slate-200 text-[#172554] text-xs font-bold transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-purple-50 border border-slate-200 text-[#172554] text-xs font-bold transition whitespace-nowrap"
           >
-            <Wrench className="w-4 h-4 text-[#7C3AED]" />
+            <Wrench className="w-4 h-4 text-[#7C3AED] shrink-0" />
             <span>Stock Desk</span>
           </Link>
           <Link
             href="/admin/settings"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#172554] hover:bg-[#1e3a8a] text-white text-xs font-bold transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#172554] hover:bg-[#1e3a8a] text-white text-xs font-bold transition whitespace-nowrap"
           >
-            <Settings className="w-4 h-4 text-[#F5B942]" />
+            <Settings className="w-4 h-4 text-[#F5B942] shrink-0" />
             <span>Company &amp; SEO</span>
           </Link>
         </div>

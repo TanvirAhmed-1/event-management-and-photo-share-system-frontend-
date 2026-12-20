@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { CheckCircle2, Circle, Lock, ShieldCheck, Clock, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useUpdateGalleryPinMutation } from "@/redux/features/event/eventApi";
+import { useUpdateEventGuestSettingsMutation } from "@/redux/features/guest/guestApi";
 
 interface EventPlanningChecklistProps {
   event: any;
@@ -15,6 +16,8 @@ export default function EventPlanningChecklist({
   onUpdated,
 }: EventPlanningChecklistProps) {
   const [updatePin, { isLoading: savingPin }] = useUpdateGalleryPinMutation();
+  const [updateGuestSettings, { isLoading: savingSettings }] =
+    useUpdateEventGuestSettingsMutation();
   const [pinInput, setPinInput] = useState(event?.galleryPin || "");
 
   if (!event) return null;
@@ -148,6 +151,57 @@ export default function EventPlanningChecklist({
             <span>Save</span>
           </button>
         </form>
+
+        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-semibold text-slate-600">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              disabled={savingSettings}
+              checked={event.rsvpEnabled !== false}
+              onChange={async (e) => {
+                try {
+                  await updateGuestSettings({
+                    eventId: event.id,
+                    rsvpEnabled: e.target.checked,
+                  }).unwrap();
+                  toast.success(
+                    e.target.checked ? "Public RSVP opened!" : "Public RSVP closed."
+                  );
+                  onUpdated?.();
+                } catch {
+                  toast.error("Could not update RSVP setting.");
+                }
+              }}
+              className="accent-[#7C3AED] w-3.5 h-3.5"
+            />
+            <span>Public RSVP Open</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              disabled={savingSettings}
+              checked={Boolean(event.isGalleryPublic)}
+              onChange={async (e) => {
+                try {
+                  await updateGuestSettings({
+                    eventId: event.id,
+                    isGalleryPublic: e.target.checked,
+                  }).unwrap();
+                  toast.success(
+                    e.target.checked
+                      ? "Event listed in public showcase directory."
+                      : "Event hidden from public directory (private)."
+                  );
+                  onUpdated?.();
+                } catch {
+                  toast.error("Could not update directory privacy.");
+                }
+              }}
+              className="accent-[#7C3AED] w-3.5 h-3.5"
+            />
+            <span>List in Public Gallery Directory</span>
+          </label>
+        </div>
       </div>
     </div>
   );

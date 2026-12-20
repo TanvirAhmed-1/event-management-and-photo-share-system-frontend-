@@ -55,7 +55,9 @@ export default function EventInvoiceAndQrModal({
 
   const origin =
     typeof window !== "undefined" ? window.location.origin : "https://eventora.com.bd";
-  const guestPortalUrl = `${origin}/guest/${event.id}`;
+  const publicCode = event.eventNo || event.id;
+  const guestPortalUrl = `${origin}/guest/${publicCode}`;
+  const rsvpPortalUrl = `${origin}/rsvp/${publicCode}`;
   const invoiceRef =
     event.eventNo || `EVT-${String(event.id || "").slice(0, 8).toUpperCase()}`;
 
@@ -402,6 +404,17 @@ export default function EventInvoiceAndQrModal({
                     </p>
                   </div>
 
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <span className="px-3 py-1 rounded-full bg-purple-100 text-[#7C3AED] text-[11px] font-mono font-extrabold">
+                      Code: {publicCode}
+                    </span>
+                    {event.galleryPin && (
+                      <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-mono font-extrabold">
+                        PIN: {event.galleryPin}
+                      </span>
+                    )}
+                  </div>
+
                   <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-[11px] font-mono text-slate-600 break-all">
                     <Users className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
                     <span>{guestPortalUrl}</span>
@@ -417,10 +430,25 @@ export default function EventInvoiceAndQrModal({
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-[#6D28D9] text-xs font-bold transition cursor-pointer"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? "Copied Link!" : "Copy Guest Link"}</span>
+                  <span>{copied ? "Copied Link!" : "Copy Photo Link"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(rsvpPortalUrl);
+                      toast.success("Public RSVP link copied!");
+                    } catch {
+                      toast.error("Could not copy RSVP link");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy RSVP Link</span>
                 </button>
                 <Link
-                  href={`/guest/${event.id}`}
+                  href={`/guest/${publicCode}`}
                   target="_blank"
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#172554] hover:bg-[#1e3a8a] text-white text-xs font-bold transition"
                 >

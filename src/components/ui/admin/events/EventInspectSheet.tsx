@@ -23,6 +23,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import EventInspectSelections from "./EventInspectSelections";
+import EventInspectGuestSummary from "./EventInspectGuestSummary";
 import EventActivityTimeline from "./EventActivityTimeline";
 import {
   EventStatusDecision,
@@ -153,6 +154,8 @@ export default function EventInspectSheet({
               </div>
 
               <EventInspectSelections inspectEvent={inspectEvent} />
+
+              {inspectEvent.id && <EventInspectGuestSummary eventId={inspectEvent.id} />}
 
               {/* Budget & Payment Settlement Bar */}
               {inspectEvent.budget && (

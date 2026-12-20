@@ -20,6 +20,7 @@ import {
 import {
   LayoutDashboard,
   Calendar,
+  Users,
   HardDrive,
   ScanFace,
   User,
@@ -87,6 +88,12 @@ export default function DashboardLayout({
           isActive:
             pathname === "/dashboard/events" ||
             pathname?.startsWith("/dashboard/events/"),
+        },
+        {
+          label: "Guests & RSVP",
+          href: "/dashboard/guests",
+          icon: Users,
+          isActive: pathname === "/dashboard/guests",
         },
         {
           label: "AI Guest Scanner",

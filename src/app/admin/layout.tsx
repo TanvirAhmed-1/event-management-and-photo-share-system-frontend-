@@ -80,7 +80,7 @@ export default function AdminLayout({
 
   if (!token || !isAuthorizedAdmin) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center bg-[#F8FAFC]">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-[#F8FAFC]">
         <div className="w-16 h-16 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mb-4">
           <ShieldCheck className="w-8 h-8" />
         </div>
@@ -377,9 +377,9 @@ export default function AdminLayout({
   );
 
   return (
-    <div className="w-full min-h-[calc(100vh-5rem)] bg-[#F8FAFC] flex flex-col lg:flex-row">
+    <div className="w-full min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row">
       {/* Mobile Top Bar with Left Sheet Trigger */}
-      <div className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#0F172A] text-white border-b border-slate-800 sticky top-20 z-30">
+      <div className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#0F172A] text-white border-b border-slate-800 sticky top-0 z-30">
         <div className="flex items-center gap-2.5">
           <div
             className={`w-8 h-8 rounded-lg ${avatarTheme.gradient} text-white flex items-center justify-center text-xs font-extrabold`}
@@ -422,7 +422,7 @@ export default function AdminLayout({
       </div>
 
       {/* Desktop Sticky Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-72 lg:flex-col lg:shrink-0 lg:sticky lg:top-20 lg:h-[calc(100vh-5rem)] border-r border-slate-800 bg-[#0F172A] overflow-hidden">
+      <aside className="hidden lg:flex lg:w-72 lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-slate-800 bg-[#0F172A] overflow-hidden">
         <ScrollArea className="h-full">
           {renderSidebarBody()}
         </ScrollArea>

@@ -22,10 +22,12 @@ export function Popover({
   children,
   open: controlledOpen,
   onOpenChange,
+  className,
 }: {
   children: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  className?: string;
 }) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
@@ -61,7 +63,7 @@ export function Popover({
 
   return (
     <PopoverContext.Provider value={{ open, setOpen, triggerRef, contentRef }}>
-      <div ref={triggerRef} className="relative inline-block w-full">
+      <div ref={triggerRef} className={cn("relative inline-block w-full", className)}>
         {children}
       </div>
     </PopoverContext.Provider>
@@ -100,21 +102,41 @@ export function PopoverContent({
   align?: "start" | "center" | "end";
 }) {
   const { open, triggerRef, contentRef } = useContext(PopoverContext);
-  const [coords, setCoords] = useState<{ top: number; left: number; openUp: boolean } | null>(null);
+  const [coords, setCoords] = useState<{
+    top: number;
+    left?: number;
+    right?: number;
+    openUp: boolean;
+  } | null>(null);
 
   const updatePosition = useCallback(() => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUp = spaceBelow < 340 && rect.top > 340;
+    const top = openUp ? rect.top - 8 : rect.bottom + 8;
 
-    let left = rect.left;
-    if (align === "center") left = rect.left + rect.width / 2;
-    if (align === "end") left = rect.right;
+    if (align === "end") {
+      setCoords({
+        top,
+        right: Math.max(12, window.innerWidth - rect.right),
+        openUp,
+      });
+      return;
+    }
+
+    if (align === "center") {
+      setCoords({
+        top,
+        left: Math.max(12, Math.min(rect.left + rect.width / 2, window.innerWidth - 12)),
+        openUp,
+      });
+      return;
+    }
 
     setCoords({
-      top: openUp ? rect.top - 8 : rect.bottom + 8,
-      left: Math.max(12, Math.min(left, window.innerWidth - 320)),
+      top,
+      left: Math.max(12, Math.min(rect.left, window.innerWidth - 320)),
       openUp,
     });
   }, [align, triggerRef]);
@@ -142,6 +164,8 @@ export function PopoverContent({
         position: "fixed",
         top: coords.top,
         left: coords.left,
+        right: coords.right,
+        maxWidth: "calc(100vw - 24px)",
         transform: coords.openUp
           ? align === "center"
             ? "translate(-50%, -100%)"

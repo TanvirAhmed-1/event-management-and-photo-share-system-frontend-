@@ -171,26 +171,26 @@ export default function StepLocationEventType({
           </div>
 
           {onApplyPreset && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-400">Quick Template:</span>
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-slate-400 whitespace-nowrap">Quick Template:</span>
               <button
                 type="button"
                 onClick={() => onApplyPreset("wedding")}
-                className="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
               >
                 Elegant Wedding
               </button>
               <button
                 type="button"
                 onClick={() => onApplyPreset("birthday")}
-                className="px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-[#7C3AED] border border-purple-200 text-xs font-bold transition cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-[#7C3AED] border border-purple-200 text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
               >
                 Birthday Pack
               </button>
               <button
                 type="button"
                 onClick={() => onApplyPreset("corporate")}
-                className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[#172554] border border-slate-200 text-xs font-bold transition cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[#172554] border border-slate-200 text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
               >
                 Corporate Event
               </button>

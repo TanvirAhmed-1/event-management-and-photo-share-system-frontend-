@@ -47,23 +47,29 @@ export default function GuestPortalPage() {
               type="text"
               value={eventCode}
               onChange={(e) => setEventCode(e.target.value)}
-              placeholder="Enter Event ID or Event Code..."
+              placeholder="Enter Event Code (e.g. EVT-2026-000001) or ID..."
               className="border-0 bg-transparent px-4 py-2 h-10 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus-visible:ring-0 shadow-none"
             />
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold shrink-0 transition shadow-xs flex items-center gap-1.5"
+              className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold shrink-0 transition shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Scan Face</span>
+              <span>Open Gallery</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>
+
+          <p className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+            <Lock className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Private weddings &amp; events are hidden from the public directory — access via Host QR or Event Code.</span>
+          </p>
         </div>
 
-        {/* Available Live Event Pools */}
+        {/* Optional Public Showcase Galleries (only shown when hosts opt in) */}
+        {(isLoading || events.length > 0) && (
         <div>
           <h2 className="text-lg font-bold text-[#172554] mb-4 text-center sm:text-left">
-            Active Event Galleries Available for Search
+            Public Showcase Galleries
           </h2>
 
           {isLoading ? (
@@ -83,16 +89,12 @@ export default function GuestPortalPage() {
                 </div>
               ))}
             </div>
-          ) : events.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 text-xs text-slate-500">
-              No active events yet. As soon as an organizer creates an event pool, it will appear here.
-            </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
               {events.map((ev: any) => (
                 <Link
                   key={ev.id}
-                  href={`/guest/${ev.id}`}
+                  href={`/guest/${ev.eventNo || ev.id}`}
                   className="group flex flex-col justify-between p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:shadow-lg transition-all hover:-translate-y-0.5"
                 >
                   <div>
@@ -140,6 +142,7 @@ export default function GuestPortalPage() {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

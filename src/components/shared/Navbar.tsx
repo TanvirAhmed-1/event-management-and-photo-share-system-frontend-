@@ -43,7 +43,6 @@ import {
   Crown,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import NotificationBell from "@/components/shared/NotificationBell";
 import { useLanguage } from "@/context/LanguageContext";
 import EventoraLogo from "./EventoraLogo";
 import QuickEditProfileSheet from "./QuickEditProfileSheet";
@@ -51,13 +50,18 @@ import QuickEditProfileSheet from "./QuickEditProfileSheet";
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { locale, toggleLocale } = useLanguage();
+  const isAdminRoute = Boolean(pathname?.startsWith("/admin"));
+  const { locale, toggleLocale, t } = useLanguage();
   const dispatch = useAppDispatch();
   const { user, token } = useAppSelector((state) => state.auth);
 
   const isAuthenticated = Boolean(token && user);
-  const { data: eventTypesRes } = useGetAllEventTypesQuery();
-  const { data: serviceCategoriesRes } = useGetAllCategoriesQuery();
+  const { data: eventTypesRes } = useGetAllEventTypesQuery(undefined, {
+    skip: isAdminRoute,
+  });
+  const { data: serviceCategoriesRes } = useGetAllCategoriesQuery(undefined, {
+    skip: isAdminRoute,
+  });
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -161,6 +165,10 @@ export default function Navbar() {
 
   const avatarTheme = getAvatarTheme(user?.avatarColor);
 
+  if (isAdminRoute) {
+    return null;
+  }
+
   return (
     <>
       <header className="sticky top-0 z-50 w-full bg-white/85 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_4px_24px_-6px_rgba(15,23,42,0.06)]">
@@ -184,7 +192,7 @@ export default function Navbar() {
                     : "border-transparent"
                 }`}
               >
-                Home
+                {t("nav.home", "Home")}
               </Link>
 
               {navDropdowns.map((menu) => {
@@ -206,7 +214,13 @@ export default function Navbar() {
                           : "text-slate-700 border-transparent"
                       }`}
                     >
-                      <span>{menu.name}</span>
+                      <span>
+                        {menu.name === "Events"
+                          ? t("nav.events", "Events")
+                          : menu.name === "Services"
+                          ? t("nav.services", "Services")
+                          : menu.name}
+                      </span>
                       <ChevronDown className="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-180 text-slate-400 group-hover:text-[#7C3AED]" />
                     </button>
 
@@ -244,7 +258,7 @@ export default function Navbar() {
                     : ""
                 }`}
               >
-                Packages
+                {t("nav.packages", "Packages")}
               </Link>
 
               <Link
@@ -255,7 +269,7 @@ export default function Navbar() {
                     : "border-transparent"
                 }`}
               >
-                About
+                {t("nav.about", "About")}
               </Link>
 
               <Link
@@ -266,7 +280,7 @@ export default function Navbar() {
                     : "border-transparent"
                 }`}
               >
-                Blog
+                {t("nav.blog", "Blog")}
               </Link>
 
               <Link
@@ -277,24 +291,21 @@ export default function Navbar() {
                     : ""
                 }`}
               >
-                Guide
+                {t("nav.guide", "Guide")}
               </Link>
             </nav>
 
             {/* 3. Right: Search & Auth / Avatar Profile Menu */}
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               {/* Language Switcher (EN / বাংলা) */}
               <button
                 type="button"
                 onClick={toggleLocale}
                 title="Switch Language (English / বাংলা)"
-                className="h-9 px-2.5 rounded-full border border-slate-200/80 bg-slate-50 hover:bg-purple-50 hover:border-purple-200 text-[11px] font-extrabold text-[#172554] hover:text-[#7C3AED] transition cursor-pointer"
+                className="hidden sm:inline-flex items-center justify-center h-9 px-2.5 rounded-full border border-slate-200/80 bg-slate-50 hover:bg-purple-50 hover:border-purple-200 text-[11px] font-extrabold text-[#172554] hover:text-[#7C3AED] transition cursor-pointer"
               >
                 {locale === "en" ? "বাংলা" : "EN"}
               </button>
-
-              {/* In-App Notifications Bell */}
-              <NotificationBell />
 
               {/* Search Icon Button */}
               <button
@@ -311,7 +322,7 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={() => setProfileMenuOpen((prev) => !prev)}
-                    className={`flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full border transition-all ${
+                    className={`flex items-center gap-1.5 sm:gap-2.5 p-0.5 sm:pl-1.5 sm:pr-3 sm:py-1.5 rounded-full border transition-all ${
                       profileMenuOpen
                         ? "bg-purple-50/90 border-[#7C3AED]/40 shadow-sm"
                         : "bg-slate-50/90 hover:bg-white border-slate-200/80 hover:border-[#7C3AED]/30 shadow-2xs"
@@ -423,7 +434,7 @@ export default function Navbar() {
                           href={
                             user.role === "SUPER_ADMIN" || user.role === "ADMIN"
                               ? "/admin/packages"
-                              : "/dashboard/notifications"
+                              : "/dashboard/storage"
                           }
                           onClick={() => setProfileMenuOpen(false)}
                           className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-purple-50/80 hover:text-[#7C3AED] transition"
@@ -432,7 +443,7 @@ export default function Navbar() {
                           <span>
                             {user.role === "SUPER_ADMIN" || user.role === "ADMIN"
                               ? "Packages & Plans"
-                              : "Notifications & Alerts"}
+                              : "Storage & Plans"}
                           </span>
                         </Link>
 

@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import Navbar from "@/components/shared/Navbar";
 import MobileBottomNav from "@/components/shared/MobileBottomNav";
 import Footer from "@/components/shared/Footer";
+import AppMain from "@/components/shared/AppMain";
 import AIChatWidget from "@/components/AIChatWidget";
 import ThreeDBackground from "@/components/shared/ThreeDBackground";
 import { getCompanyInfoServer, safeUrl } from "@/lib/companySeo";
@@ -124,6 +125,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${inter.variable} ${outfit.variable} h-full scroll-smooth antialiased`}
       suppressHydrationWarning
     >
@@ -141,9 +143,7 @@ export default async function RootLayout({
           <LanguageProvider>
             <ThreeDBackground />
             <Navbar />
-            <main className="flex-grow flex flex-col relative z-10 pb-20 lg:pb-0">
-              {children}
-            </main>
+            <AppMain>{children}</AppMain>
             <Footer />
             <MobileBottomNav />
             <AIChatWidget />

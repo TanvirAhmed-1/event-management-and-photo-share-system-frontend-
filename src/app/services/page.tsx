@@ -12,7 +12,6 @@ import {
   ArrowRight,
   Wrench,
   Sparkles,
-  Check,
   Camera,
   UtensilsCrossed,
   Lightbulb,
@@ -54,7 +53,6 @@ function ServicesExplorer() {
   );
   const [onlyAiReady, setOnlyAiReady] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
-  const [selectedTierByService, setSelectedTierByService] = useState<Record<string, number>>({});
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -70,15 +68,6 @@ function ServicesExplorer() {
   );
   const categories = categoriesRes?.data || [];
   const foodItems = foodRes?.data || [];
-
-  const totalTiers = useMemo(
-    () =>
-      services.reduce(
-        (sum: number, s: any) => sum + (Array.isArray(s.packages) ? s.packages.length : 0),
-        0
-      ),
-    [services]
-  );
 
   const getFallbackImage = (catSlug?: string) => {
     const s = (catSlug || "").toLowerCase();
@@ -247,22 +236,12 @@ function ServicesExplorer() {
     const img = failedImages[s.id] ? fallbackImg : primaryImg;
 
     const pkgs: any[] = Array.isArray(s.packages) ? s.packages : [];
-    const activeTierIdx = selectedTierByService[s.id] ?? 0;
-    const activePkg = pkgs[activeTierIdx] || null;
-
-    const effectivePrice = activePkg ? activePkg.price : s.basePrice;
-    const effectiveModel = activePkg ? activePkg.pricingModel : s.pricingModel;
-    const priceLabel = formatPricing(effectivePrice, effectiveModel, s.unitLabel);
-    const modelBadge = getPricingModelBadge(effectiveModel);
-
-    const minTierPrice =
+    const minPrice =
       pkgs.length > 0
         ? Math.min(...pkgs.map((p: any) => Number(p.price || 0)))
         : Number(s.basePrice || 0);
-    const maxTierPrice =
-      pkgs.length > 0
-        ? Math.max(...pkgs.map((p: any) => Number(p.price || 0)))
-        : Number(s.basePrice || 0);
+    const startingPriceLabel = formatPricing(minPrice, s.pricingModel, s.unitLabel);
+    const modelBadge = getPricingModelBadge(s.pricingModel);
     const dailyStock = Number(s.dailyStock ?? 3);
     const isZeroStock = dailyStock <= 0;
 
@@ -302,15 +281,10 @@ function ServicesExplorer() {
             >
               {modelBadge.label}
             </span>
-            {pkgs.length > 1 && (
-              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold backdrop-blur-md tabular-nums truncate">
-                ৳{minTierPrice.toLocaleString()} – ৳{maxTierPrice.toLocaleString()}
-              </span>
-            )}
           </div>
         </div>
 
-        <div className="p-3.5 sm:p-4 flex flex-col justify-between flex-grow space-y-2.5">
+        <div className="p-3.5 sm:p-4 flex flex-col justify-between flex-grow space-y-3">
           <div>
             <h3 className="text-sm sm:text-[15px] font-extrabold text-[#172554] group-hover:text-[#7C3AED] transition-colors line-clamp-1">
               {s.name}
@@ -321,91 +295,22 @@ function ServicesExplorer() {
                 {s.description}
               </p>
             )}
-
-            {/* Tier Selector */}
-            {pkgs.length > 0 && (
-              <div className="mt-2.5 pt-2.5 border-t border-slate-100 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                    Price Tiers ({pkgs.length})
-                  </span>
-                </div>
-
-                <div
-                  className={`grid gap-1.5 ${
-                    pkgs.length === 1
-                      ? "grid-cols-1"
-                      : pkgs.length === 2
-                        ? "grid-cols-2"
-                        : "grid-cols-3"
-                  }`}
-                >
-                  {pkgs.slice(0, 3).map((pkg: any, pIdx: number) => {
-                    const isSelected = activeTierIdx === pIdx;
-                    const tierShortLabels = ["Starter", "Premium", "Royal"];
-                    const tierLabel = tierShortLabels[pIdx] || `Tier ${pIdx + 1}`;
-                    return (
-                      <button
-                        key={pkg.id || pIdx}
-                        type="button"
-                        onClick={() =>
-                          setSelectedTierByService((prev) => ({
-                            ...prev,
-                            [s.id]: pIdx,
-                          }))
-                        }
-                        className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
-                          isSelected
-                            ? "bg-purple-50/90 border-[#7C3AED] text-[#172554] ring-1 ring-[#7C3AED]/30 shadow-2xs"
-                            : "bg-slate-50/80 border-slate-200/80 text-slate-600 hover:bg-slate-100"
-                        }`}
-                      >
-                        <div className="text-[9px] font-bold text-slate-400 truncate">
-                          {tierLabel}
-                        </div>
-                        <div
-                          className={`text-[11px] font-extrabold truncate tabular-nums ${
-                            isSelected ? "text-[#7C3AED]" : "text-[#172554]"
-                          }`}
-                        >
-                          ৳{Number(pkg.price || 0).toLocaleString()}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activePkg && (
-                  <div className="p-2.5 rounded-xl bg-slate-50/90 border border-slate-100 space-y-1">
-                    <div className="text-xs font-extrabold text-[#172554] truncate">
-                      {activePkg.name}
-                    </div>
-                    {Array.isArray(activePkg.features) && activePkg.features.length > 0 && (
-                      <ul className="space-y-0.5 pt-0.5">
-                        {activePkg.features.slice(0, 3).map((feat: string, fIdx: number) => (
-                          <li
-                            key={fIdx}
-                            className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600"
-                          >
-                            <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                            <span className="line-clamp-1">{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[9px] text-slate-400 font-bold uppercase block">
-                {activePkg ? "Selected Tier" : "Starting"}
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[9px] text-slate-400 font-bold uppercase">
+                  {pkgs.length > 1 ? "Starting From" : "Price"}
+                </span>
+                {pkgs.length > 1 && (
+                  <span className="text-[9px] font-bold text-[#7C3AED] bg-purple-50 px-1.5 py-0.5 rounded-full">
+                    {pkgs.length} options
+                  </span>
+                )}
+              </div>
               <span className="text-sm sm:text-base font-black text-[#7C3AED] tabular-nums truncate block">
-                {priceLabel}
+                {pkgs.length > 1 ? `From ${startingPriceLabel}` : startingPriceLabel}
               </span>
               <span
                 className={`inline-block mt-0.5 text-[10px] font-bold tabular-nums ${
@@ -429,7 +334,7 @@ function ServicesExplorer() {
                 href="/events/new"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0"
               >
-                <span>Book Tier</span>
+                <span>Book Service</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )}
@@ -446,18 +351,16 @@ function ServicesExplorer() {
         <Container className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1.5 max-w-2xl">
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#172554] tracking-tight">
-              Services &amp; Transparent Price Tiers
+              Services &amp; Transparent Pricing
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              Browse category-wise photography, lighting, catering, venues, and AI cloud storage with Starter, Premium, and Royal tiers.
+              Browse category-wise photography, lighting, catering, venues, and AI cloud storage with transparent starting prices.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-bold text-[#172554] tabular-nums">
               <span>{services.length} Services</span>
-              <span className="text-slate-300">&bull;</span>
-              <span>{totalTiers} Tiers</span>
               <span className="text-slate-300">&bull;</span>
               <span>{categories.length} Categories</span>
             </div>
@@ -709,7 +612,7 @@ function ServicesExplorer() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Select Starter, Premium, or Royal on any card to compare deliverables
+                          Verified {group.name.toLowerCase()} services — customize options when building your event.
                         </p>
                       </div>
                     </div>

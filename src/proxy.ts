@@ -42,13 +42,18 @@ export function proxy(req: NextRequest) {
   // Define public marketplace and informational routes
   const isLoginPage = pathname === "/login";
   const isRegisterPage = pathname === "/register";
+  const isForgotPasswordPage = pathname.startsWith("/forgot-password");
+  const isResetPasswordPage = pathname.startsWith("/reset-password");
   const isLandingPage = pathname === "/";
   const isGuestScannerPage = pathname.startsWith("/guest");
+  const isRsvpPage = pathname.startsWith("/rsvp");
   const isEventsPage = pathname.startsWith("/events");
   const isServicesPage = pathname.startsWith("/services");
   const isFoodPage = pathname.startsWith("/food");
   const isPackagesPage = pathname.startsWith("/packages");
   const isBlogPage = pathname.startsWith("/blog");
+  const isDynamicCmsPage = pathname.startsWith("/pages");
+  const isPaymentPage = pathname.startsWith("/payment");
   const isPrivacyPage = pathname.startsWith("/privacy");
   const isTermsPage = pathname.startsWith("/terms");
   const isCookiesPage = pathname.startsWith("/cookies");
@@ -59,13 +64,18 @@ export function proxy(req: NextRequest) {
   const isPublicRoute =
     isLoginPage ||
     isRegisterPage ||
+    isForgotPasswordPage ||
+    isResetPasswordPage ||
     isLandingPage ||
     isGuestScannerPage ||
+    isRsvpPage ||
     isEventsPage ||
     isServicesPage ||
     isFoodPage ||
     isPackagesPage ||
     isBlogPage ||
+    isDynamicCmsPage ||
+    isPaymentPage ||
     isPrivacyPage ||
     isTermsPage ||
     isCookiesPage ||
@@ -80,7 +90,11 @@ export function proxy(req: NextRequest) {
 
   // If logged in with a valid session and attempting to visit Auth pages (login, register)
   if (session && (isLoginPage || isRegisterPage)) {
-    return NextResponse.redirect(new URL("/dashboard", req.url));
+    const target =
+      session.role === "SUPER_ADMIN" || session.role === "ADMIN"
+        ? "/admin"
+        : "/";
+    return NextResponse.redirect(new URL(target, req.url));
   }
 
   // Admin & Super Admin Route Protection: Only allow access if role in token is ADMIN or SUPER_ADMIN

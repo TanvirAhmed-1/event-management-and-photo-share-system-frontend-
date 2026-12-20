@@ -79,7 +79,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-[#070C1D] text-slate-300 border-t border-white/10 pt-14 pb-24 lg:pb-10">
+    <footer className="relative bg-[#070C1D] text-slate-300 border-t border-white/10 pt-14 pb-32 lg:pb-10">
       <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[#7C3AED]/70 to-transparent" />
 
       <Container>
@@ -193,7 +193,7 @@ export default function Footer() {
         {/* Minimal Legal Bottom Bar */}
         <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div>
-            &copy; {new Date().getFullYear()} {company.legalName || company.companyName}. All rights reserved.
+            &copy; {new Date().getFullYear()} {(company.legalName || company.companyName).replace(/\.+$/, "")}. All rights reserved.
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-5">
@@ -210,12 +210,12 @@ export default function Footer() {
         </div>
       </Container>
 
-      {/* Floating Back to Top Button */}
+      {/* Floating Back to Top Button (hidden on mobile to keep footer/nav uncluttered) */}
       <button
         type="button"
         onClick={scrollToTop}
         aria-label="Back to top"
-        className="fixed bottom-20 left-4 lg:bottom-6 lg:left-6 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#172554] hover:bg-[#7C3AED] border border-white/15 text-white flex items-center justify-center shadow-lg shadow-black/25 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+        className="hidden md:flex fixed bottom-20 left-4 lg:bottom-6 lg:left-6 z-30 w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#172554] hover:bg-[#7C3AED] border border-white/15 text-white items-center justify-center shadow-lg shadow-black/25 transition-all hover:scale-105 active:scale-95 cursor-pointer"
         title="Back to top"
       >
         <ArrowUp className="w-5 h-5" />
